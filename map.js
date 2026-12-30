@@ -81,8 +81,8 @@ function timeUI(box,who){const T=timeline(who);if(T.to-T.from<2)return false;
  if(T.lost.length)box.insertAdjacentHTML('beforeend',`<p class="mut" style="font-size:15px">Без года, поэтому не на ленте: ${T.lost.map(esc).join(', ')}.</p>`);
  show();return true}
 // Карта с кнопкой «Показать путь»
-function mapUI(box,who){clearInterval(timer);if(who.length>1&&timeUI(box,who))return;box.innerHTML='<div class="map"></div><div class="cap"></div>';const st=mapOf(box.firstChild,who),cap=box.lastChild,s=who.length===1?P[who[0]].route.filter(r=>GEO[r[0]]):[];
+function mapUI(box,who,mark=()=>{}){clearInterval(timer);if(who.length>1&&timeUI(box,who))return;box.innerHTML='<div class="map"></div><div class="cap"></div>';const st=mapOf(box.firstChild,who),cap=box.lastChild,s=who.length===1?P[who[0]].route.filter(r=>GEO[r[0]]):[];
  if(s.length<2){cap.innerHTML=`<p class="mut">${who.length>1?who.filter(mob).map((k,i)=>`<b style="color:${CL[i%CL.length]};margin-right:14px">${esc(P[k].n)}</b>`).join('')+'<br>Выберите человека, чтобы пройти его путь по шагам.':s.length?esc([s[0][0],s[0][1]].filter(Boolean).join(', ')):''}</p>`;return}
- const all=()=>{clearInterval(timer);st(99);cap.innerHTML=`<button class="go" data-m="1">Показать путь</button><p class="mut">${esc(s.map(x=>x[0]).join(' → '))}</p>`},
- go=i=>{if(!cap.isConnected){clearInterval(timer);return}st(i);cap.innerHTML=`<button class="gh" data-m="0">Весь маршрут</button><p><b>${esc([s[i][1],s[i][0]].filter(Boolean).join(', '))}</b><br>${esc(s[i][2])}</p>`};
- cap.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='0')return all();let i=0;go(0);clearInterval(timer);timer=setInterval(()=>{if(++i>=s.length)clearInterval(timer);else go(i)},2600)};all()}
+ const all=()=>{clearInterval(timer);st(99);mark(-1);cap.innerHTML=`<button class="go" data-m="1">Показать путь</button><p class="mut">${esc(s.map(x=>x[0]).join(' → '))}</p>`},
+ go=i=>{if(!cap.isConnected){clearInterval(timer);return}st(i);mark(i);cap.innerHTML=`<button class="gh" data-m="0">Весь маршрут</button><p><b>${esc([s[i][1],s[i][0]].filter(Boolean).join(', '))}</b><br>${esc(s[i][2])}</p>`};
+ cap.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='0')return all();let i=0;go(0);clearInterval(timer);timer=setInterval(()=>{if(++i>=s.length)clearInterval(timer);else go(i)},2600)};all();return i=>{clearInterval(timer);go(i)}}
