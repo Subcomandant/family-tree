@@ -69,12 +69,14 @@ function vita(k){const a=P[k],w=(x,y)=>a.g==='f'?y:x,fc=t=>(a.facts||[]).find(f=
  const l=[[w('Родился','Родилась'),bt||'год неизвестен']];
  if(a.live){if(a.b)l.push([`В ${now} году`,`исполняется ${now-a.b} ${lets(now-a.b)}`])}else l.push([w('Умер','Умерла'),(dt||'дата пока неизвестна')+age]);
  return `<dl class="vt">${l.map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>`}
-function person(k){const a=P[k],end=a.d||a.to||(a.live?new Date().getFullYear():0),
+// Сведения с названием соцсети и ссылкой показываем кнопками под именем
+const soc=f=>/^(linkedin|instagram|artstation|facebook|youtube|telegram|tiktok|сайт)$/i.test(f.t||'')&&/^https?:\/\//i.test(f.url||'');
+function person(k){const a=P[k],so=(a.facts||[]).filter(soc),end=a.d||a.to||(a.live?new Date().getFullYear():0),
  ev=a.b?EVENTS.filter(e=>e[0]>=a.b&&e[0]<=end&&(!e[2]||(e[2]==='w')===(a.side==='w'))).map(e=>[e[0],e[1],1]):[],
  tl=[...(a.life||[]).map(e=>[+e[0],esc(e[1])]),...ev].sort((p,q)=>p[0]-q[0]||(p[2]||0)-(q[2]||0)),
  fam=[['Родители',pars(k)],[a.g==='m'?'Жена':'Муж',sps(k)],['Дети',kids(k)],['Братья и сёстры',sibs(k)]].filter(g=>g[1].length),r=rel(k),link=u=>/^https?:\/\//i.test(u||'')?` (<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">открыть</a>)`:'';
- $('pg').innerHTML=`<div class="bt"><button class="gh" data-t="${k}">Назад к дереву</button>${canEdit()?`<button class="gh" data-go="edit-${k}">Изменить</button><button class="gh" data-go="add-${k}">Добавить родственника</button>`:''}</div><div class="hero">${ov(k)}<div><h2>${esc(a.full)}</h2><p class="mut">${esc([a.maid&&'Урождённая '+a.maid,r&&r[0].toUpperCase()+r.slice(1)].filter(Boolean).join('. '))}</p>${vita(k)}${a.img&&a.note?`<p class="mut">${esc(a.note)}</p>`:''}</div></div>
- <div class="cols"><section><h3>Что известно</h3><dl>${(a.facts||[]).map(f=>`<div><dt>${esc(f.t)}</dt><dd>${esc(f.v)}<small>${L[S0(f.s)]}${f.src?': '+esc(f.src):''}${link(f.url)}${f.p?'. Видно только родным':''}</small></dd></div>`).join('')||'<p class="mut">Пока ничего не записано.</p>'}</dl></section>
+ $('pg').innerHTML=`<div class="bt"><button class="gh" data-t="${k}">Назад к дереву</button>${canEdit()?`<button class="gh" data-go="edit-${k}">Изменить</button><button class="gh" data-go="add-${k}">Добавить родственника</button>`:''}</div><div class="hero">${ov(k)}<div><h2>${esc(a.full)}</h2><p class="mut">${esc([a.maid&&'Урождённая '+a.maid,r&&r[0].toUpperCase()+r.slice(1)].filter(Boolean).join('. '))}</p>${vita(k)}${so.length?`<div class="bt so">${so.map(f=>`<a class="gh" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.t)}</a>`).join('')}</div>`:''}${a.img&&a.note?`<p class="mut">${esc(a.note)}</p>`:''}</div></div>
+ <div class="cols"><section><h3>Что известно</h3><dl>${(a.facts||[]).filter(f=>!soc(f)).map(f=>`<div><dt>${esc(f.t)}</dt><dd>${esc(f.v)}<small>${L[S0(f.s)]}${f.src?': '+esc(f.src):''}${link(f.url)}${f.p?'. Видно только родным':''}</small></dd></div>`).join('')||'<p class="mut">Пока ничего не записано.</p>'}</dl></section>
  ${tl.length?`<section><h3>Жизнь и эпоха</h3><ol>${tl.map(t=>`<li class="${t[2]?'ev':''}"><span class="yr">${t[0]}</span><span>${t[1]}</span></li>`).join('')}</ol></section>`:''}</div>
  ${a.route?.length?`<h3>Где жил${a.g==='f'?'а':''}</h3><div class="rt">${a.route.map(r=>`<span>${esc(r[0])}<small>${esc(r[1])}</small></span>`).join('')}</div>${mob(k)?'<div id="mp"></div>':''}`:''}
  ${fam.length?'<h3>Семья</h3>':''}${fam.map(g=>`<p class="mut">${g[0]}</p><div class="gr">${g[1].map(pc).join('')}</div>`).join('')}

@@ -61,3 +61,4 @@ fieldset{border:0;margin:0;padding:0}legend{font:700 22px Alegreya,serif;padding
 .inf h4{font:700 23px/1.1 Alegreya,serif;margin:0 40px 4px 0}.inf h4~h4{margin-top:18px}.inf p{margin:4px 0;font-size:15px}.inf ul{list-style:none;margin:8px 0 0;padding:0}.inf li{padding:9px 0;border-top:1px solid #35523f}.inf li button{color:#ffb4a6;text-decoration:underline;font-weight:700;margin-right:6px}.inf .x{position:absolute;right:4px;top:4px;width:44px;height:44px;font-size:28px;line-height:1}
 @media(min-width:701px){.inf.r{left:auto;right:10px;top:64px;max-height:calc(100% - 74px)}}
 @media(max-width:700px){.inf{top:auto;bottom:10px;max-height:72%}}
+.so{margin-top:16px}.so .gh{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none}.so .gh:hover{background:var(--b2)}
