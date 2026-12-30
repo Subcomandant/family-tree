@@ -10,7 +10,7 @@ function form(a,isNew,done,extra=''){const pg=$('pg');let blob=null;
  pg.innerHTML=`<h2>${isNew?'Новый человек':'Правка'}</h2>${isNew?'':`<p class="mut">${esc(a.full)}</p>`}<form id="ef">${extra}
  ${inp('full','Полное имя с отчеством',a.full,'required maxlength="120"')}<div class="two">${inp('n','Коротко, под портретом',a.n,'maxlength="60" placeholder="Имя и фамилия"')}${inp('maid','Девичья фамилия',a.maid)}</div>
  <div class="two"><label>Пол<select name="g">${o('m','мужской',a.g)}${o('f','женский',a.g)}</select></label>${inp('b','Год рождения',a.b,yr)}${inp('d','Год смерти',a.d,yr)}${inp('est','Примерный год, если точный неизвестен',a.est,yr)}</div>
- ${inp('bp','Место рождения',a.bp||(a.id&&P[a.id]?born(a.id):''),'list="pls" maxlength="80"')}
+ ${inp('bp','Место рождения',a.bp||(a.id&&P[a.id]?born(a.id):''),'list="pls" maxlength="80"')}${inp('dp','Место смерти',a.dp,'list="pls" maxlength="80"')}
  <label class="ck"><input type="checkbox" name="live" ${a.live?'checked':''}>Живёт сейчас. Без входа на сайт видны только имя и год рождения</label>
  <label>Откуда мы знаем об этом человеке<select name="s">${sure.map(s=>o(s[0],s[1],a.s||'fam')).join('')}</select></label>
  <div class="two">${who('f','Отец',a.f,'m',a.id)}${who('m','Мать',a.m,'f',a.id)}</div>
@@ -26,7 +26,7 @@ function form(a,isNew,done,extra=''){const pg=$('pg');let blob=null;
  $('cn').onclick=()=>history.back();
  if($('dl'))$('dl').onclick=async()=>{const b=$('dl');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Точно удалить? Вернуть можно из истории';return}try{await DB.del(a.id);await reload();go('history')}catch{say('Не удалилось. Обновите страницу и попробуйте ещё раз.')}};
  f.onsubmit=async e=>{e.preventDefault();const v=n=>f.elements[n].value.trim(),num=x=>x?+x:undefined,rows=(id,fn)=>[...$(id).children].map(r=>fn(n=>r.querySelector(`[name="${n}"]`))).filter(Boolean),btn=f.querySelector('.go');
-  const r={...a,full:v('full'),n:v('n')||v('full').split(/\s+/).filter((w,i,l)=>l.length<3||i!==1).join(' '),maid:v('maid')||undefined,bp:v('bp')||undefined,g:v('g'),b:num(v('b')),d:num(v('d')),est:num(v('est')),live:f.elements.live.checked,s:v('s'),f:v('f')||undefined,m:v('m')||undefined,note:v('note')||undefined,ask:v('ask'),
+  const r={...a,full:v('full'),n:v('n')||v('full').split(/\s+/).filter((w,i,l)=>l.length<3||i!==1).join(' '),maid:v('maid')||undefined,bp:v('bp')||undefined,dp:v('dp')||undefined,g:v('g'),b:num(v('b')),d:num(v('d')),est:num(v('est')),live:f.elements.live.checked,s:v('s'),f:v('f')||undefined,m:v('m')||undefined,note:v('note')||undefined,ask:v('ask'),
    facts:rows('fs',q=>q('v').value.trim()&&({t:q('t').value.trim()||'Сведения',v:q('v').value.trim(),s:q('s').value,src:q('src').value.trim()||undefined,url:q('url').value.trim()||undefined,p:q('p').checked||undefined})),
    life:rows('ls',q=>q('v').value.trim()&&+q('y').value&&[+q('y').value,q('v').value.trim()]),route:rows('rs',q=>q('w').value.trim()&&[q('w').value.trim(),q('t').value.trim(),q('v').value.trim()])};
   delete r.y;if(r.b&&r.d&&r.d<r.b)return say('Год смерти раньше года рождения. Проверьте годы.');if(r.d&&r.live)return say('Указан год смерти, но стоит отметка «живёт сейчас». Снимите одно из двух.');
