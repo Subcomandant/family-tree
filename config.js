@@ -1,1 +1,1 @@
-window.SITE={url:'https://eoxijkjutzifiradvinc.supabase.co',key:'sb_publishable_jkvfyKIuUMu_M9ZqNUr2cg_uI0U-E4v',login:['google']};
+window.SITE={url:'https://eoxijkjutzifiradvinc.supabase.co',key:'sb_publishable_jkvfyKIuUMu_M9ZqNUr2cg_uI0U-E4v',login:['google'],google:'457512349723-j2mc8f5pm5kjltn4afh8sv6832nk7bve.apps.googleusercontent.com'};

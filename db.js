@@ -7,7 +7,13 @@ const DB=(()=>{let c;const ok=r=>{if(r.error)throw r.error;return r.data},
    const {data:{session}}=await c.auth.getSession(),t=ok(await c.rpc('tree')),ph=t.people.filter(p=>p.photo).map(p=>p.photo);
    if(ph.length){const u=ok(await c.storage.from('photos').createSignedUrls(ph,21600));for(const p of t.people)p.img=u.find(x=>x.path===p.photo)?.signedUrl}
    return {...t,email:session?.user?.email||''}},
-  async google(){ok(await c.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}))},
+  // Кнопка Google: вход по подписанному токену, секретный ключ сайту не нужен. Google получает хеш nonce, база сверяет его с исходным.
+  async google(el,done,fail){
+   if(!window.google?.accounts)await new Promise((y,n)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=y;s.onerror=n;document.head.append(s)});
+   const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),nonce=hex(crypto.getRandomValues(new Uint8Array(24))),
+    hash=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)));
+   google.accounts.id.initialize({client_id:SITE.google,nonce:hash,callback:r=>c.auth.signInWithIdToken({provider:'google',token:r.credential,nonce}).then(x=>x.error?fail(x.error):done(),fail)});
+   google.accounts.id.renderButton(el,{theme:'outline',size:'large',shape:'pill',text:'signin_with',locale:'ru',width:280})},
   async mail(email){ok(await c.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}}))},
   async out(){await c.auth.signOut({scope:'local'})},
   async add(p){ok(await c.from('people').insert(pack(p)))},
