@@ -4,8 +4,8 @@ const my=y=>Math.log(Math.tan(Math.PI/4+y*Math.PI/360))*180/Math.PI,CL=['#ff7d66
 const mob=k=>{const g=(P[k].route||[]).map(r=>GEO[r[0]]).filter(Boolean);return g.some(a=>Math.hypot(a[0]-g[0][0],a[1]-g[0][1])>.4)};
 let timer=0;
 // Карточка места: кто здесь жил, откуда приехал, когда и куда уехал потом
-function placeInfo(n){const d=Object.values(PLACES).flat().find(p=>p[0]===n)?.[1],l=ids().flatMap(k=>(P[k].route||[]).map((r,j,a)=>r[0]===n?{k,r,from:a[j-1],to:a[j+1],y:when(r[1])??9999}:0).filter(Boolean)).sort((a,b)=>a.y-b.y||Y(a.k)-Y(b.k));
- return `<h4>${esc(n)}</h4>${d?`<p class="mut">${esc(d)}</p>`:''}${GEO[n]?.[2]?'<p class="mut">Точка на карте примерная.</p>':''}<ul>${l.map(({k,r,from,to})=>`<li><button data-p="${k}">${esc(P[k].n)}</button> <b>${esc(r[1])}</b>${r[2]?`<br>${esc(r[2])}`:''}${from?`<br><span class="mut">Откуда: ${esc(from[0])}</span>`:''}${to?`<br><span class="mut">Куда потом: ${esc(to[0])}${to[1]?', '+esc(to[1]):''}</span>`:''}</li>`).join('')}</ul>`}
+function placeInfo(n){const d=Object.values(PLACES).flat().find(p=>p[0]===n)?.[1],l=ids().flatMap(k=>(P[k].route||[]).map((r,j,a)=>r[0]===n?{k,r,from:a[j-1],to:a[j+1],y:when(r[1])??(P[k].live?guess(k).find(g=>g.r===r)?.y:null)??9999}:0).filter(Boolean)).sort((a,b)=>a.y-b.y||Y(a.k)-Y(b.k));
+ return `<h4>${esc(n)}</h4>${d?`<p class="mut">${esc(d)}</p>`:''}${GEO[n]?.[2]?'<p class="mut">Точка на карте примерная.</p>':''}<ul>${l.map(({k,r,from,to})=>`<li><button data-p="${k}">${esc(P[k].n)}</button> <b>${esc(r[1]||'год уточняется')}</b>${r[2]?`<br>${esc(r[2])}`:''}${from?`<br><span class="mut">Откуда: ${esc(from[0])}</span>`:''}${to?`<br><span class="mut">Куда потом: ${esc(to[0])}${to[1]?', '+esc(to[1]):''}</span>`:''}</li>`).join('')}</ul>`}
 // Карта: el контейнер, who список людей. Возвращает step(i): показать путь до i-й остановки
 function mapOf(el,who,TL){let vx,vy,z,upto=99,at=null,W=el.clientWidth,H=el.clientHeight;
  const R=who.map((k,i)=>({c:CL[i%CL.length],i,s:P[k].route.filter(r=>GEO[r[0]])})),pts=[...new Set(R.flatMap(r=>r.s.map(s=>s[0])))],
@@ -52,8 +52,12 @@ function mapOf(el,who,TL){let vx,vy,z,upto=99,at=null,W=el.clientWidth,H=el.clie
 // Движение семьи по годам. Остановки без года на ленту не попадают, их список показан под картой.
 const MON=['янв','фев','мар','апр','ма','июн','июл','авг','сен','окт','ноя','дек'],
  when=t=>{const y=/(1[5-9]|20)\d\d/.exec(t||'');if(!y)return null;const m=MON.findIndex(x=>(t||'').toLowerCase().slice(0,y.index).includes(x));return +y[0]-(/^\s*до\s/i.test(t)?1:0)+(m<0?0:m/12)};
+// Живому человеку остановки без года между двумя датами расставляем поровну: порядок известен, годы примерные
+function guess(k){const a=P[k],Z=new Date().getFullYear(),r=a.route.filter(r=>GEO[r[0]]).map(r=>({r,y:when(r[1])}));if(!a.live)return r;
+ for(let i=0;i<r.length;i++){if(r[i].y!=null)continue;let j=i;while(j<r.length&&r[j].y==null)j++;if(!i){i=j;continue}
+  const lo=Math.max(r[i-1].y,i===1&&a.b?a.b+17:0),hi=j<r.length?r[j].y:Z,n=j-i+1;for(let q=i;q<j;q++){r[q].y=lo+Math.max(.1,hi-lo)*(q-i+1)/n;r[q].ap=1}i=j}return r}
 function timeline(who){const Z=new Date().getFullYear(),stops=[],moves=[],lost=new Set();
- who.forEach((k,i)=>{const a=P[k],l=[];for(const r of a.route.filter(r=>GEO[r[0]])){const y=when(r[1]);if(y==null)lost.add(r[0]);else l.push({k,i,y:Math.max(y,l.length?l[l.length-1].y+.05:0),p:r[0],w:r[1],t:r[2]||''})}
+ who.forEach((k,i)=>{const a=P[k],l=[];for(const {r,y,ap} of guess(k)){if(y==null)lost.add(r[0]);else l.push({k,i,y:Math.max(y,l.length?l[l.length-1].y+.05:0),p:r[0],w:ap?'Год уточняется.':r[1],t:r[2]||''})}
   // Год смерти неизвестен: считаем человека на месте только до последней известной даты
   const last=a.live?Z+1:a.d?a.d+1:Math.max(a.to||0,...l.flatMap(s=>(s.w.match(/\d{4}/g)||[]).map(Number)),...(a.life||[]).map(e=>+e[0]||0))+1;
   l.forEach((s,j)=>{const n=l[j+1];s.end=n?n.y:Math.max(last,s.y+1);if(n&&n.p!==s.p){const len=Math.min(.9,Math.max(.08,((l[j+2]?.y??n.y+9)-n.y)*.8));n.in=n.y+len;moves.push({k,i,a:s.p,b:n.p,y:n.y,len})}stops.push(s)})});
@@ -78,7 +82,7 @@ function timeUI(box,who){const T=timeline(who);if(T.to-T.from<2)return false;
  show();return true}
 // Карта с кнопкой «Показать путь»
 function mapUI(box,who){clearInterval(timer);if(who.length>1&&timeUI(box,who))return;box.innerHTML='<div class="map"></div><div class="cap"></div>';const st=mapOf(box.firstChild,who),cap=box.lastChild,s=who.length===1?P[who[0]].route.filter(r=>GEO[r[0]]):[];
- if(s.length<2){cap.innerHTML=`<p class="mut">${who.length>1?who.filter(mob).map((k,i)=>`<b style="color:${CL[i%CL.length]};margin-right:14px">${esc(P[k].n)}</b>`).join('')+'<br>Выберите человека, чтобы пройти его путь по шагам.':s.length?esc(s[0][0]+', '+s[0][1]):''}</p>`;return}
+ if(s.length<2){cap.innerHTML=`<p class="mut">${who.length>1?who.filter(mob).map((k,i)=>`<b style="color:${CL[i%CL.length]};margin-right:14px">${esc(P[k].n)}</b>`).join('')+'<br>Выберите человека, чтобы пройти его путь по шагам.':s.length?esc([s[0][0],s[0][1]].filter(Boolean).join(', ')):''}</p>`;return}
  const all=()=>{clearInterval(timer);st(99);cap.innerHTML=`<button class="go" data-m="1">Показать путь</button><p class="mut">${esc(s.map(x=>x[0]).join(' → '))}</p>`},
- go=i=>{if(!cap.isConnected){clearInterval(timer);return}st(i);cap.innerHTML=`<button class="gh" data-m="0">Весь маршрут</button><p><b>${esc(s[i][1])}, ${esc(s[i][0])}</b><br>${esc(s[i][2])}</p>`};
+ go=i=>{if(!cap.isConnected){clearInterval(timer);return}st(i);cap.innerHTML=`<button class="gh" data-m="0">Весь маршрут</button><p><b>${esc([s[i][1],s[i][0]].filter(Boolean).join(', '))}</b><br>${esc(s[i][2])}</p>`};
  cap.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='0')return all();let i=0;go(0);clearInterval(timer);timer=setInterval(()=>{if(++i>=s.length)clearInterval(timer);else go(i)},2600)};all()}
