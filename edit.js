@@ -16,7 +16,7 @@ function form(a,isNew,done,extra=''){const pg=$('pg');let blob=null;
  <label>Фото<input type="file" id="ph" accept="image/*"></label><div id="pv">${a.id&&P[a.id]&&a.img?`<span style="display:block;width:110px">${ov(a.id)}</span>`:''}</div>${inp('note','Подпись к фото',a.note)}
  <fieldset><legend>Сведения</legend><div id="fs">${(a.facts||[]).map(fact).join('')}</div><button type="button" class="gh" data-n="fs">Добавить сведения</button></fieldset>
  <fieldset><legend>События жизни</legend><div id="ls">${(a.life||[]).map(life).join('')}</div><button type="button" class="gh" data-n="ls">Добавить событие</button></fieldset>
- <fieldset><legend>Где жил по порядку</legend><datalist id="pls">${Object.keys(GEO).map(g=>`<option value="${esc(g)}">`).join('')}</datalist><div id="rs">${(a.route||[]).map(stop).join('')}</div><button type="button" class="gh" data-n="rs">Добавить место</button></fieldset>
+ <fieldset><legend>Где жил по порядку</legend><p class="mut">Карта рисуется только по этим строкам: город или страна. Место, упомянутое в сведениях или событиях, само на карту не попадёт.</p><datalist id="pls">${Object.keys(GEO).map(g=>`<option value="${esc(g)}">`).join('')}</datalist><div id="rs">${(a.route||[]).map(stop).join('')}</div><button type="button" class="gh" data-n="rs">Добавить место</button></fieldset>
  <label>Чего не хватает<textarea name="ask">${esc(a.ask)}</textarea></label>
  <div id="em" role="alert"></div><div class="bt"><button class="go">Сохранить</button><button type="button" class="gh" id="cn">Отмена</button>${isNew?'':'<button type="button" class="gh del" id="dl">Удалить человека</button>'}</div></form>`;
  const f=$('ef'),say=t=>$('em').innerHTML=`<p class="msg">${t}</p>`;
