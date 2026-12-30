@@ -4,7 +4,8 @@ let P={},ME=null,START=null,DEAD=false,ROLE=null,MAIL='',STORIES=[],F=null;
 const $=i=>document.getElementById(i),ids=()=>Object.keys(P),canEdit=()=>ROLE==='editor'||ROLE==='owner',
  esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),
  L={doc:'Документ',fam:'Со слов семьи',gue:'Предположение'},S0=v=>L[v]?v:'gue',
- Y=k=>P[k].y,yrs=a=>a.b?a.b+(a.d?'–'+a.d:''):a.d?(a.g==='f'?'умерла в ':'умер в ')+a.d:'год неизвестен',
+ Y=k=>P[k].y,// ab: примерный год взят из возраста в документе, его можно показывать
+ yrs=a=>a.b?a.b+(a.d?'–'+a.d:''):a.ab&&a.est?'ок. '+a.est+(a.d?'–'+a.d:''):a.d?(a.g==='f'?'умерла в ':'умер в ')+a.d:'год неизвестен',
  kids=k=>ids().filter(i=>P[i].f===k||P[i].m===k).sort((a,b)=>Y(a)-Y(b)),
  pars=k=>[P[k].f,P[k].m].filter(p=>P[p]),
  sibs=k=>ids().filter(i=>i!==k&&pars(k).some(p=>P[i].f===p||P[i].m===p)).sort((a,b)=>Y(a)-Y(b)),
@@ -128,7 +129,7 @@ const placeRow=(t,n,y)=>{const c=landOf(n),w=wasIn(n,y);return [t,c&&c!==n&&(!w|
 function vita(k){const a=P[k],w=(x,y)=>a.g==='f'?y:x,fc=t=>(a.facts||[]).find(f=>t.test(f.t)&&S0(f.s)!=='gue')?.v,
   bt=fc(/^родил(ся|ась)$/i)||(a.b?String(a.b):''),dt=fc(/^умер(ла)?$/i)||(a.d?String(a.d):''),b=full(bt),d=full(dt),now=new Date().getFullYear();let age='';
  if(a.b&&a.d&&a.d>=a.b){const n=a.d-a.b;if(b&&d&&b[0]===a.b&&d[0]===a.d){const e=n-(d[1]<b[1]||(d[1]===b[1]&&d[2]<b[2])?1:0);age=`, в возрасте ${e} ${e%10===1&&e%100!==11?'года':'лет'}`}else age=n<1?', в возрасте до года':`, в возрасте ${n-1} или ${n} лет`}
- const l=[[w('Родился','Родилась'),bt||'год неизвестен']];
+ const l=[[w('Родился','Родилась'),bt||(a.ab&&a.est?`около ${a.est} года, по возрасту в записях`:'год неизвестен')]];
  const bp=born(k);if(bp){if(bt.toLowerCase().includes(bp.toLowerCase()))l[0][1]=bt.replace(/,[^,]*$/,'');l.push(placeRow('Место рождения',bp,a.b))}
  if(a.live){if(a.b)l.push([`В ${now} году`,`исполняется ${now-a.b} ${lets(now-a.b)}`])}else l.push([w('Умер','Умерла'),(a.dp&&dt.toLowerCase().includes(a.dp.toLowerCase())?dt.replace(/,[^,]*$/,''):dt||'дата пока неизвестна')+age]);
  if(!a.live&&a.dp)l.push(placeRow('Место смерти',a.dp,a.d));
