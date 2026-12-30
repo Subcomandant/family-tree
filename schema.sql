@@ -1,4 +1,4 @@
--- База семейного дерева. Гость видит только умерших и только непомеченные сведения о них,
+-- База семейного дерева. Гость видит умерших (без помеченных сведений), а о живых только имя, год рождения и родство,
 -- вошедшие родные видят всё, редакторы правят, владелец ещё и раздаёт доступ.
 create table public.people(
   id text primary key check (id ~ '^[a-z0-9]{1,24}$'),
@@ -23,12 +23,19 @@ create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to anon, authenticated;
 
--- Роль вошедшего. Почта берётся из auth.users и должна быть подтверждена.
+-- Семейная ссылка: кто открыл её, видит всё без почты, но менять ничего не может. Ключ лежит только здесь.
+create table private.family(one boolean primary key default true check (one), key text check (length(key)>=32));
+create function private.key_ok() returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from private.family where key=nullif(current_setting('request.headers',true),'')::json->>'x-family-key') $$;
+
+-- Роль вошедшего. Почта берётся из auth.users и должна быть подтверждена. Без неё, но с верным ключом семейной ссылки: только просмотр.
 create function private.role() returns text language sql stable security definer set search_path='' as $$
-  select m.role from auth.users u join public.members m on m.email=lower(u.email)
-  where u.id=(select auth.uid()) and u.email_confirmed_at is not null $$;
+  select coalesce((select m.role from auth.users u join public.members m on m.email=lower(u.email)
+    where u.id=(select auth.uid()) and u.email_confirmed_at is not null), case when private.key_ok() then 'viewer' end) $$;
 create function private.photo_ok(p text) returns boolean language sql stable security definer set search_path='' as $$
   select private.role() is not null or exists(select 1 from public.people where photo=p and not living) $$;
+revoke all on private.family from public, anon, authenticated;
+revoke all on function private.key_ok() from public;
 revoke all on function private.role(), private.photo_ok(text) from public;
 grant execute on function private.role(), private.photo_ok(text) to anon, authenticated;
 
@@ -51,22 +58,36 @@ end $$;
 create trigger members_owner before update or delete on public.members for each row execute function private.keep_owner();
 
 -- Всё дерево одним запросом: каждому то, что ему положено.
+-- О живых гость получает только перечисленные поля: имя, пол, год рождения и связи. Новые поля сами гостю не откроются.
 create function public.tree() returns jsonb language sql stable security definer set search_path='' as $$
   with me as (select private.role() as role)
   select jsonb_build_object(
     'role',(select role from me),
     'me',(select m.person_id from auth.users u join public.members m on m.email=lower(u.email) where u.id=auth.uid() and (select role from me) is not null),
-    'people',coalesce((select jsonb_agg(case when (select role from me) is not null
-        then p.data||jsonb_build_object('id',p.id,'live',p.living,'photo',p.photo,'at',p.updated_at)
-        else (p.data-'ask'-'facts'-'f'-'m'-'sp')||jsonb_build_object('id',p.id,'live',false,'photo',p.photo,
-          'f',(select q.id from public.people q where q.id=p.data->>'f' and not q.living),
-          'm',(select q.id from public.people q where q.id=p.data->>'m' and not q.living),
-          'sp',coalesce((select jsonb_agg(q.id) from public.people q where p.data->'sp' ? q.id and not q.living),'[]'),
+    'start',(select person_id from public.members where role='owner' and person_id is not null order by email limit 1),
+    'people',coalesce((select jsonb_agg(case
+        when (select role from me) is not null
+          then p.data||jsonb_build_object('id',p.id,'live',p.living,'photo',p.photo,'at',p.updated_at)
+        when p.living
+          then jsonb_strip_nulls(jsonb_build_object('id',p.id,'live',true,'n',p.data->'n','full',p.data->'full','g',p.data->'g','s',p.data->'s',
+            'b',substring(p.data->>'b' from '^[0-9]{4}')::int,'f',p.data->'f','m',p.data->'m','sp',p.data->'sp'))
+        else (p.data-'ask'-'facts')||jsonb_build_object('id',p.id,'live',false,'photo',p.photo,
           'facts',coalesce((select jsonb_agg(x) from jsonb_array_elements(p.data->'facts') x where not coalesce((x->>'p')::boolean,false)),'[]'))
-        end) from public.people p where (select role from me) is not null or not p.living),'[]'),
+        end) from public.people p),'[]'),
     'stories',coalesce((select jsonb_agg(to_jsonb(s) order by s.id) from public.stories s where (select role from me) is not null),'[]')) $$;
 revoke all on function public.tree() from public;
 grant execute on function public.tree() to anon, authenticated;
+
+-- Владелец получает, меняет (new) или отключает (off) семейную ссылку. После замены старая сразу перестаёт работать.
+create function public.family_link(act text default 'get') returns text language plpgsql security definer set search_path='' as $$
+begin
+  if private.role() is distinct from 'owner' then raise exception 'owner only'; end if;
+  if act='new' then insert into private.family(key) values(replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','')) on conflict(one) do update set key=excluded.key;
+  elsif act='off' then delete from private.family; end if;
+  return (select key from private.family);
+end $$;
+revoke all on function public.family_link(text) from public, anon;
+grant execute on function public.family_link(text) to authenticated;
 
 alter table public.people enable row level security;
 alter table public.members enable row level security;

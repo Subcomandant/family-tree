@@ -1,6 +1,6 @@
-// Дерево, страницы людей и вкладки. Данные приходят из DB.load(): гостю база сама отдаёт только умерших.
+// Дерево, страницы людей и вкладки. Данные приходят из DB.load(): о живых база отдаёт гостю только имя, год рождения и родство.
 // Всё, что ввели люди, вставляется в страницу только через esc().
-let P={},ME=null,ROLE=null,MAIL='',STORIES=[],F=null;
+let P={},ME=null,START=null,DEAD=false,ROLE=null,MAIL='',STORIES=[],F=null;
 const $=i=>document.getElementById(i),ids=()=>Object.keys(P),canEdit=()=>ROLE==='editor'||ROLE==='owner',
  esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),
  L={doc:'Документ',fam:'Со слов семьи',gue:'Предположение'},S0=v=>L[v]?v:'gue',
@@ -32,7 +32,7 @@ function layout(){const W=132,x={},up=(k,l,seen)=>{const ps=seen.has(k)?[]:pars(
  down=(k,cx,n=0)=>{if(n>9)return;const ks=kids(k);let l=cx-ks.reduce((s,c)=>s+dw(c),0)/2;for(const c of ks){const w=dw(c),sp=sps(c),m=l+w/2;x[c]=m-sp.length*W/2;sp.forEach((s,i)=>x[s]=x[c]+W*(i+1));down(c,m,n+1);l+=w}},sp=sps(F);
  sp.forEach((s,i)=>x[s]=x[F]+W*(i+1));down(F,x[F]+(sp.length?W/2:0));sibs(F).forEach((s,i)=>x[s]=x[F]-W*(i+1));return x}
 function draw(){const a0=P[F];$('who').innerHTML=`<b>${esc(a0.full)}</b><div class="mut">${esc([rel(F),yrs(a0)].filter(Boolean).join(', '))}</div>`;
- const home=ME||start();$('act').innerHTML=`${F!==home?`<button class="gh" data-t="${home}">В начало</button>`:!ROLE?starts().filter(k=>k!==F).map(k=>`<button class="gh" data-t="${k}">${esc(P[k].n)}</button>`).join(''):''}<button class="go" data-p="${F}">Подробнее о жизни</button>`;
+ const home=ME||start();$('act').innerHTML=`${F!==home?`<button class="gh" data-t="${home}">В начало</button>`:!ROLE&&!P[START]?starts().filter(k=>k!==F).map(k=>`<button class="gh" data-t="${k}">${esc(P[k].n)}</button>`).join(''):''}<button class="go" data-p="${F}">Подробнее о жизни</button>`;
  const W=132*S,Q=8*S,x=layout(),ks=Object.keys(x),nar=innerWidth<700,C=nar?54:228,R=nar?0:200,oh=103*S,
  mn=Math.min(...ks.map(k=>x[k])),mx=Math.max(...ks.map(k=>x[k])),c0=Math.min(...ks.map(Y))-11,c1=Math.max(...ks.map(Y))+17,
   // Поля вокруг дерева, чтобы доску можно было двигать во все стороны
@@ -58,7 +58,7 @@ let G=null;
 const side=()=>$('cv').style.setProperty('--sr',Math.max(0,$('cv').offsetWidth-$('sc').scrollLeft-$('sc').clientWidth)+'px');
 // Гость начинает с самых младших из видимых: у них нет показанных детей, зато больше всего предков
 const starts=()=>{const size=k=>Object.keys(chain(k)).length,l=ids().filter(k=>size(k)&&!kids(k).length).sort((a,b)=>size(b)-size(a)||Y(a)-Y(b)),out=[],used=new Set();for(const k of l){const c=[k,...Object.keys(chain(k))];if(c.every(i=>!used.has(i)))out.push(k);c.forEach(i=>used.add(i))}return out.slice(0,3)},
- start=()=>P[ME]?ME:starts()[0]||ids()[0];
+ start=()=>P[ME]?ME:P[START]?START:starts()[0]||ids()[0];
 // «Родился…, умер…, в возрасте…». Возраст точный, только если известны обе полные даты, иначе два соседних числа
 const MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
  lets=n=>n%10===1&&n%100!==11?'год':n%10>1&&n%10<5&&(n%100<11||n%100>14)?'года':'лет',
@@ -76,7 +76,7 @@ function person(k){const a=P[k],so=(a.facts||[]).filter(soc),end=a.d||a.to||(a.l
  tl=[...(a.life||[]).map(e=>[+e[0],esc(e[1])]),...ev].sort((p,q)=>p[0]-q[0]||(p[2]||0)-(q[2]||0)),
  fam=[['Родители',pars(k)],[a.g==='m'?'Жена':'Муж',sps(k)],['Дети',kids(k)],['Братья и сёстры',sibs(k)]].filter(g=>g[1].length),r=rel(k),link=u=>/^https?:\/\//i.test(u||'')?` (<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">открыть</a>)`:'';
  $('pg').innerHTML=`<div class="bt"><button class="gh" data-t="${k}">Назад к дереву</button>${canEdit()?`<button class="gh" data-go="edit-${k}">Изменить</button><button class="gh" data-go="add-${k}">Добавить родственника</button>`:''}</div><div class="hero">${ov(k)}<div><h2>${esc(a.full)}</h2><p class="mut">${esc([a.maid&&'Урождённая '+a.maid,r&&r[0].toUpperCase()+r.slice(1)].filter(Boolean).join('. '))}</p>${vita(k)}${so.length?`<div class="bt so">${so.map(f=>`<a class="gh" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.t)}</a>`).join('')}</div>`:''}${a.img&&a.note?`<p class="mut">${esc(a.note)}</p>`:''}</div></div>
- <div class="cols"><section><h3>Что известно</h3><dl>${(a.facts||[]).filter(f=>!soc(f)).map(f=>`<div><dt>${esc(f.t)}</dt><dd>${esc(f.v)}<small>${L[S0(f.s)]}${f.src?': '+esc(f.src):''}${link(f.url)}${f.p?'. Видно только родным':''}</small></dd></div>`).join('')||'<p class="mut">Пока ничего не записано.</p>'}</dl></section>
+ <div class="cols"><section><h3>Что известно</h3><dl>${(a.facts||[]).filter(f=>!soc(f)).map(f=>`<div><dt>${esc(f.t)}</dt><dd>${esc(f.v)}<small>${L[S0(f.s)]}${f.src?': '+esc(f.src):''}${link(f.url)}${f.p?'. Видно только родным':''}</small></dd></div>`).join('')||`<p class="mut">${a.live&&!ROLE?'Подробности о живых видны родным после входа.':'Пока ничего не записано.'}</p>`}</dl></section>
  ${tl.length?`<section><h3>Жизнь и эпоха</h3><ol>${tl.map(t=>`<li class="${t[2]?'ev':''}"><span class="yr">${t[0]}</span><span>${t[1]}</span></li>`).join('')}</ol></section>`:''}</div>
  ${a.route?.length?`<h3>Где жил${a.g==='f'?'а':''}</h3><div class="rt">${a.route.map(r=>`<span>${esc(r[0])}<small>${esc(r[1]||'год уточняется')}</small></span>`).join('')}</div>${mob(k)?'<div id="mp"></div>':''}`:''}
  ${fam.length?'<h3>Семья</h3>':''}${fam.map(g=>`<p class="mut">${g[0]}</p><div class="gr">${g[1].map(pc).join('')}</div>`).join('')}
@@ -92,7 +92,7 @@ const V={
  stories(){$('pg').innerHTML='<h2>Предания и гипотезы</h2>'+STORIES.map(s=>`<h3>${esc(s.title)}</h3>${s.body.split(/\n\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}<div class="gr">${s.people.filter(k=>P[k]).map(pc).join('')}</div>`).join('')},
  wanted(){$('pg').innerHTML='<h2>Кого ищем</h2><p>Если вы что-то помните об этих людях, расскажите семье. Помогает даже примерный год.</p><div class="gr" style="margin-top:20px">'+ids().filter(k=>!P[k].live&&P[k].ask).map(k=>`<div>${pc(k).replace('class="pc"','class="pc" style="width:100%"')}<p style="margin:8px 4px 14px">${esc(P[k].ask)}</p></div>`).join('')+'</div>'},
  login(){const g=SITE.login.includes('google'),m=SITE.login.includes('mail');$('pg').innerHTML=MAIL?`<h2>Вход</h2><p>Вы вошли как ${esc(MAIL)}.</p>${ROLE?`<p>${{viewer:'Вы видите всё дерево.',editor:'Вы можете добавлять людей и править сведения.',owner:'Вы управляете сайтом и доступом.'}[ROLE]}</p>`:'<p class="msg">Этой почте доступ пока не открыт. Напишите её владельцу сайта, чтобы он вас добавил.</p>'}<p><button class="gh" id="out">Выйти</button></p>`:
-  `<h2>Вход для родных</h2><p>Без входа видны только умершие предки. Живых родственников, предания и заметки видят те, кому открыл доступ владелец сайта.</p>${g?'<div id="gg" style="min-height:44px;margin:18px 0">Загружаю кнопку Google…</div>':''}${m?'<form id="mf"><label>Почта<input id="em" type="email" autocomplete="email" required></label><button class="gh">Прислать ссылку для входа</button></form>':''}<div id="lm" role="status"></div>`;
+  `<h2>Вход для родных</h2>${DEAD?'<p class="msg">Эта семейная ссылка больше не действует. Попросите новую у того, кто её прислал.</p>':''}${ROLE?'<p class="msg ok">Вы открыли сайт по семейной ссылке: видно всё дерево, менять ничего нельзя. Чтобы править, войдите со своей почтой.</p>':'<p>О живых без входа видны только имя и год рождения. Их фото, переезды и работу, а также предания и заметки видят те, кому открыл доступ владелец сайта.</p>'}${g?'<div id="gg" style="min-height:44px;margin:18px 0">Загружаю кнопку Google…</div>':''}${m?'<form id="mf"><label>Почта<input id="em" type="email" autocomplete="email" required></label><button class="gh">Прислать ссылку для входа</button></form>':''}<div id="lm" role="status"></div>`;
   const say=(t,c='')=>$('lm').innerHTML=`<p class="msg ${c}">${t}</p>`;
   if($('out'))$('out').onclick=async()=>{await DB.out();location.hash='';location.reload()};
   if($('gg')){const bad=()=>say('Войти не получилось. Обновите страницу и попробуйте ещё раз.');DB.google($('gg'),()=>{location.hash='';location.reload()},bad).catch(()=>{if($('gg'))$('gg').textContent='';bad()})}
@@ -115,7 +115,7 @@ const z=(v,px=$('sc').clientWidth/2,py=$('sc').clientHeight/2)=>{const s=$('sc')
  s.addEventListener('click',e=>{if(moved){moved=false;e.stopPropagation();e.preventDefault()}},true);
  s.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=s.getBoundingClientRect();z(S*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.004),e.clientX-r.left,e.clientY-r.top)},{passive:false})}$('zi').onclick=()=>z(S*1.2);$('zo').onclick=()=>z(S/1.2);
 $('za').onclick=()=>{const s=$('sc'),x=Object.values(layout()),n=innerWidth<700;S=Math.min(1.5,Math.max(.25,Math.min((s.clientWidth-(n?70:444))/(Math.max(...x)-Math.min(...x)+132),s.clientHeight/G.ch)));draw();const l=n?54:228,r=n?0:200;s.scrollLeft=G.cx-l-(s.clientWidth-l-r)/2;s.scrollTop=G.cy-s.clientHeight/2;side()};
-async function reload(){const t=await DB.load();P={};for(const p of t.people){if(!/^[a-z0-9]{1,24}$/.test(p.id))continue;p.n=p.n||p.full||'Без имени';p.full=p.full||p.n;P[p.id]=p}ROLE=t.role;ME=P[t.me]?t.me:null;MAIL=t.email;STORIES=t.stories;years();
+async function reload(){const t=await DB.load();P={};for(const p of t.people){if(!/^[a-z0-9]{1,24}$/.test(p.id))continue;p.n=p.n||p.full||'Без имени';p.full=p.full||p.n;P[p.id]=p}ROLE=t.role;ME=P[t.me]?t.me:null;START=t.start;if(t.dead)DEAD=true;MAIL=t.email;STORIES=t.stories;years();
  $('nav').innerHTML=[['tree','Дерево'],['people','Люди и поиск'],['places','Места'],...(ROLE?[['stories','Предания'],['wanted','Кого ищем']]:[]),...(ROLE==='owner'?[['access','Доступ']]:[])].map(n=>`<a href="#${n[0]}" data-v="${n[0]}">${n[1]}</a>`).join('');
  $('acc').innerHTML=`<button data-go="login">${MAIL?'Аккаунт':'Войти'}</button>`}
 addEventListener('hashchange',route);let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lw&&!$('tree').hidden){lw=innerWidth;draw()}});
