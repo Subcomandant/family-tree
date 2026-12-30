@@ -27,9 +27,18 @@ function rel(k,v=ME,deep){if(!P[v]||!P[k])return '';if(k===v)return 'это вы
 // Место на линейке: год рождения, указанный примерный год или прикидка по родне
 function years(){for(const k in P)P[k].y=P[k].b||P[k].est||0;for(let n=0;n<ids().length;n++){let ch=0;for(const k in P)if(!P[k].y){const c=ids().filter(i=>(P[i].f===k||P[i].m===k)&&P[i].y).map(i=>P[i].y),p=pars(k).filter(i=>P[i].y).map(i=>P[i].y),s=ids().filter(i=>(P[k].sp||[]).includes(i)||(P[i].sp||[]).includes(k)).filter(i=>P[i].y);P[k].y=c.length?Math.min(...c)-27:p.length?Math.max(...p)+27:s.length?P[s[0]].y:0;if(P[k].y)ch=1}if(!ch)break}for(const k in P)if(!P[k].y)P[k].y=1900}
 let S=innerWidth<700?.78:1;
-function layout(){const W=132,x={},up=(k,l,seen)=>{const ps=seen.has(k)?[]:pars(k);seen=new Set([...seen,k]);if(!ps.length){x[k]=l+W/2;return W}
-  let w=0;for(const p of ps)w+=up(p,l+w,seen);x[k]=ps.length>1?(x[ps[0]]+x[ps[1]])/2:x[ps[0]];return Math.max(w,W)};
- up(F,0,new Set());
+// Братья и сёстры прямых предков: в дереве они полупрозрачные, по нажатию дерево строится от них
+let GH=new Set();
+function layout(){const W=132,x={};GH=new Set();
+ // Возвращает ширину ветви. Дяди и тёти со стороны отца стоят слева от него, со стороны матери справа
+ const up=(k,l,seen,d)=>{const ps=seen.has(k)?[]:pars(k);seen=new Set([...seen,k]);const g=d&&ps.length?sibs(k).filter(i=>x[i]==null&&!GH.has(i)):[];g.forEach(i=>GH.add(i));
+  const put=l=>{if(!ps.length){x[k]=l+W/2;return W}let w=0;ps.forEach((p,i)=>w+=up(p,l+w,seen,i?1:-1));x[k]=ps.length>1?(x[ps[0]]+x[ps[1]])/2:x[ps[0]];return Math.max(w,W)};
+  const before=new Set(Object.keys(x));let w=put(l);if(!g.length)return w;
+  // Слот пропускаем, если над ним чья-то подпись: портрет с подписью занимает около 23 лет по высоте
+  let n=0;for(const i of g){do n++;while(n<9&&Object.keys(x).some(o=>!before.has(o)&&Math.abs(x[o]-x[k]-d*W*n)<W*.8&&Math.abs(Y(o)-Y(i))<23));x[i]=x[k]+d*W*n}
+  if(d>0)return Math.max(w,x[k]+W*(n+.5)-l);
+  const over=l-(x[k]-W*(n+.5));if(over>0){for(const i in x)if(!before.has(i))x[i]+=over;w+=over}return w};
+ up(F,0,new Set(),0);
  const dw=(k,n=0)=>n>9?W:Math.max(W*(1+sps(k).length),kids(k).reduce((s,c)=>s+dw(c,n+1),0)),
  down=(k,cx,n=0)=>{if(n>9)return;const ks=kids(k);let l=cx-ks.reduce((s,c)=>s+dw(c),0)/2;for(const c of ks){const w=dw(c),sp=sps(c),m=l+w/2;x[c]=m-sp.length*W/2;sp.forEach((s,i)=>x[s]=x[c]+W*(i+1));down(c,m,n+1);l+=w}},sp=sps(F);
  sp.forEach((s,i)=>x[s]=x[F]+W*(i+1));down(F,x[F]+(sp.length?W/2:0));sibs(F).forEach((s,i)=>x[s]=x[F]-W*(i+1));return x}
@@ -50,12 +59,12 @@ function draw(){for(const b of $('md').children)b.classList.toggle('on',(b.datas
  w=Math.max((mx-mn)*S+W+C+R+16,vw)+2*M,off=C+(w-C-R-(mx-mn)*S)/2,X=k=>off+(x[k]-mn)*S,T=y=>(y-y0)*Q;
  const fr=frame(y0,y1,Q,C,H);let h=fr[0];const seen=new Set();let ln='';const inx=p=>x[p]!=null?p:0;
  for(const k of ks){const f=inx(P[k].f),m=inx(P[k].m);if(!f&&!m)continue;
-  const a=f||m,px=f&&m?(X(f)+X(m))/2:X(a)+W/2,py=f&&m?(T(Y(f))+T(Y(m)))/2:T(Y(a)),cy=T(Y(k))-oh/2,by=Math.min(...ks.filter(i=>inx(P[i].f)===f&&inx(P[i].m)===m).map(i=>T(Y(i))))-oh/2-11*S;
+  const gl=GH.has(k)?' class="gl"':'',a=f||m,px=f&&m?(X(f)+X(m))/2:X(a)+W/2,py=f&&m?(T(Y(f))+T(Y(m)))/2:T(Y(a)),cy=T(Y(k))-oh/2,by=Math.min(...ks.filter(i=>inx(P[i].f)===f&&inx(P[i].m)===m).map(i=>T(Y(i))))-oh/2-11*S;
   if(f&&m){if(!seen.has(f+'+'+m)){seen.add(f+'+'+m);ln+=`<path d="M${X(f)} ${T(Y(f))}L${X(m)} ${T(Y(m))}"/>`}}else ln+=`<path d="M${X(a)} ${py}H${px}"/>`;
-  ln+=`<path d="M${px} ${py}V${by}H${X(k)}V${cy}"/>`}
- for(const k of ks)for(const s of sps(k))if(k<s&&x[s]!=null&&!seen.has(k+'+'+s)&&!seen.has(s+'+'+k))ln+=`<path d="M${X(k)} ${T(Y(k))}L${X(s)} ${T(Y(s))}"/>`;
+  ln+=`<path${gl} d="M${px} ${gl?by:py}V${by}H${X(k)}V${cy}"/>`}
+ for(const k of ks)for(const s of sps(k))if(k<s&&x[s]!=null&&!GH.has(k)&&!GH.has(s)&&!seen.has(k+'+'+s)&&!seen.has(s+'+'+k))ln+=`<path d="M${X(k)} ${T(Y(k))}L${X(s)} ${T(Y(s))}"/>`;
  h+=`<svg class="ln" width="${w}" height="${H}">${ln}</svg>`+fr[1];
- for(const k of ks)h+=`<button class="pn ${k===F?'fo':''}" data-t="${k}" style="left:${X(k)-W/2+3}px;top:${T(Y(k))-oh/2}px;width:${W-6}px">${ov(k)}<b>${esc(P[k].n)}</b><i>${yrs(P[k])}</i></button>`;
+ for(const k of ks)h+=`<button class="pn ${k===F?'fo':GH.has(k)?'gt':''}" data-t="${k}" style="left:${X(k)-W/2+3}px;top:${T(Y(k))-oh/2}px;width:${W-6}px">${ov(k)}<b>${esc(P[k].n)}</b><i>${yrs(P[k])}</i></button>`;
  const c=$('cv');c.style.cssText=`width:${w}px;height:${H}px;--s:${S};--fs:${S>.6?Math.max(13,16*S):16*S}px`;c.innerHTML=h;
  G={m:'tree',U:S,off,mn,y0,Q,cx:off+(mx-mn)*S/2,cy:((c0+c1)/2-y0)*Q,ch:(c1-c0)*8};
  const s=$('sc');s.scrollLeft=X(F)-C/2-s.clientWidth/2;s.scrollTop=T(Y(F))-s.clientHeight+(kids(F).length?190:130)*S;side()}
