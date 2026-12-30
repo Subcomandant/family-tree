@@ -63,17 +63,26 @@ const starts=()=>{const size=k=>Object.keys(chain(k)).length,l=ids().filter(k=>s
 const MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
  lets=n=>n%10===1&&n%100!==11?'год':n%10>1&&n%10<5&&(n%100<11||n%100>14)?'года':'лет',
  full=t=>{const m=/(\d{1,2}) ([а-я]+) (\d{4})/.exec(t||''),i=m?MG.indexOf(m[2]):-1;return i<0?null:[+m[3],i,+m[1]]};
+// Место рождения: своё поле, а если оно пустое, первая остановка маршрута, когда она относится к году рождения
+const born=k=>{const a=P[k],r=a.route?.[0];return a.bp||(r&&a.b&&String(r[1]||'').startsWith(String(a.b))?r[0]:'')};
+// Сколько лет было человеку: точно, если известны обе даты, иначе по разнице лет
+const DM=new RegExp('(?:^|[^0-9])(\\d{1,2}) ('+MG.join('|')+')','i'),
+ aged=(k,y,t='')=>{const a=P[k];if(!a.b||y<a.b)return '';const b=full((a.facts||[]).find(f=>/^родил(ся|ась)$/i.test(f.t)&&S0(f.s)!=='gue')?.v),m=DM.exec(t);let n=y-a.b;
+  if(b&&b[0]===a.b&&m){const i=MG.indexOf(m[2].toLowerCase());if(i<b[1]||(i===b[1]&&+m[1]<b[2]))n--}return n>0?`${n} ${lets(n)}`:''};
 function vita(k){const a=P[k],w=(x,y)=>a.g==='f'?y:x,fc=t=>(a.facts||[]).find(f=>t.test(f.t)&&S0(f.s)!=='gue')?.v,
   bt=fc(/^родил(ся|ась)$/i)||(a.b?String(a.b):''),dt=fc(/^умер(ла)?$/i)||(a.d?String(a.d):''),b=full(bt),d=full(dt),now=new Date().getFullYear();let age='';
  if(a.b&&a.d&&a.d>=a.b){const n=a.d-a.b;if(b&&d&&b[0]===a.b&&d[0]===a.d){const e=n-(d[1]<b[1]||(d[1]===b[1]&&d[2]<b[2])?1:0);age=`, в возрасте ${e} ${e%10===1&&e%100!==11?'года':'лет'}`}else age=n<1?', в возрасте до года':`, в возрасте ${n-1} или ${n} лет`}
  const l=[[w('Родился','Родилась'),bt||'год неизвестен']];
+ const bp=born(k),now1=landOf(bp),was=wasIn(bp,a.b);if(bp){if(bt.toLowerCase().includes(bp.toLowerCase()))l[0][1]=bt.replace(/,[^,]*$/,'');l.push(['Место рождения',now1&&now1!==bp&&(!was||was===now1)?`${bp}, ${was===now1?'':'сейчас '}${now1}`:bp,was&&was!==now1?`Тогда ${was}. Сейчас ${now1}`:''])}
  if(a.live){if(a.b)l.push([`В ${now} году`,`исполняется ${now-a.b} ${lets(now-a.b)}`])}else l.push([w('Умер','Умерла'),(dt||'дата пока неизвестна')+age]);
- return `<dl class="vt">${l.map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>`}
+ return `<dl class="vt">${l.map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}${x[2]?`<small>${esc(x[2])}</small>`:''}</dd></div>`).join('')}</dl>`}
 // Сведения с названием соцсети и ссылкой показываем кнопками под именем
 const soc=f=>/^(linkedin|instagram|artstation|facebook|youtube|telegram|tiktok|сайт)$/i.test(f.t||'')&&/^https?:\/\//i.test(f.url||'');
 function person(k){const a=P[k],so=(a.facts||[]).filter(soc),end=a.d||a.to||(a.live?new Date().getFullYear():0),
- ev=a.b?EVENTS.filter(e=>e[0]>=a.b&&e[0]<=end&&(!e[2]||(e[2]==='w')===(a.side==='w'))).map(e=>[e[0],e[1],1]):[],
- tl=[...(a.life||[]).map(e=>[+e[0],esc(e[1])]),...ev].sort((p,q)=>p[0]-q[0]||(p[2]||0)-(q[2]||0)),
+ ev=a.b?EVENTS.filter(e=>e[0]>=a.b&&e[0]<=end&&(!e[2]||(e[2]==='w')===(a.side==='w'))):[],
+ isB=e=>+e[0]===a.b&&/^родил(ся|ась)(?!\s+(сын|дочь))/i.test(e[1]),isD=e=>+e[0]===a.d&&/^(умер|погиб|скончал)/i.test(e[1]),was=wasIn(born(k),a.b),f=a.g==='f',lf=(a.life||[]).map(e=>[+e[0],e[1]]);
+ if(a.b&&!lf.some(isB))lf.unshift([a.b,(f?'Родилась':'Родился')+(born(k)?`: ${born(k)}`:'')]);if(a.d&&!lf.some(isD))lf.push([a.d,f?'Умерла':'Умер']);
+ const tl=[...lf.map(e=>[e[0],esc(e[1])+(isB(e)?(was?`<small>${esc(was)}</small>`:''):(t=>t?`<small>${t}</small>`:'')(isD(e)?/(в возрасте [^<]+)</.exec(vita(k))?.[1].replace('в','В'):(t=>t&&`${f?'Ей':'Ему'} ${t}`)(aged(k,e[0],e[1]))))]),...ev.map(e=>[e[0],e[1]+(t=>t?` (${f?'ей':'ему'} ${t})`:'')(aged(k,e[0],'')),1])].sort((p,q)=>p[0]-q[0]||(p[2]||0)-(q[2]||0)),
  fam=[['Родители',pars(k)],[a.g==='m'?'Жена':'Муж',sps(k)],['Дети',kids(k)],['Братья и сёстры',sibs(k)]].filter(g=>g[1].length),r=rel(k),link=u=>/^https?:\/\//i.test(u||'')?` (<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">открыть</a>)`:'';
  $('pg').innerHTML=`<div class="bt"><button class="gh" data-t="${k}">Назад к дереву</button>${canEdit()?`<button class="gh" data-go="edit-${k}">Изменить</button><button class="gh" data-go="add-${k}">Добавить родственника</button>`:''}</div><div class="hero">${ov(k)}<div><h2>${esc(a.full)}</h2><p class="mut">${esc([a.maid&&'Урождённая '+a.maid,r&&r[0].toUpperCase()+r.slice(1)].filter(Boolean).join('. '))}</p>${vita(k)}${so.length?`<div class="bt so">${so.map(f=>`<a class="gh" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.t)}</a>`).join('')}</div>`:''}${a.img&&a.note?`<p class="mut">${esc(a.note)}</p>`:''}</div></div>
  <div class="cols"><section><h3>Что известно</h3><dl>${(a.facts||[]).filter(f=>!soc(f)).map(f=>`<div><dt>${esc(f.t)}</dt><dd>${esc(f.v)}<small>${L[S0(f.s)]}${f.src?': '+esc(f.src):''}${link(f.url)}${f.p?'. Видно только родным':''}</small></dd></div>`).join('')||`<p class="mut">${a.live&&!ROLE?'Подробности о живых видны родным после входа.':'Пока ничего не записано.'}</p>`}</dl></section>
@@ -83,7 +92,7 @@ function person(k){const a=P[k],so=(a.facts||[]).filter(soc),end=a.d||a.to||(a.l
  ${a.ask?`<h3>Чего не хватает</h3><p>${esc(a.ask)}</p>`:''}${canEdit()?`<p><button class="lnk" data-go="history-${k}">История правок</button></p>`:''}`;if($('mp'))mapUI($('mp'),[k])}
 const V={
  people(){$('pg').innerHTML='<h2>Люди</h2><label for="q" style="margin-top:10px">Имя, фамилия, занятие, место, национальность</label><input id="q" type="search" placeholder="Например, колхозник или Любязь"><div id="rs" class="gr"></div>';
-  const nz=t=>t.toLowerCase().replace(/ё/g,'е'),f=()=>{const w=nz($('q').value).split(/\s+/).filter(Boolean),r=ids().filter(k=>{const a=P[k],t=nz(JSON.stringify([a.full,a.maid,rel(k),a.b,a.d,(a.facts||[]).map(z=>[z.t,z.v]),a.life,a.route]));return w.every(z=>t.includes(z))});$('rs').innerHTML=r.map(pc).join('')||'<p>Никого не нашлось. Попробуйте часть слова.</p>'};$('q').oninput=f;f()},
+  const nz=t=>t.toLowerCase().replace(/ё/g,'е'),f=()=>{const w=nz($('q').value).split(/\s+/).filter(Boolean),r=ids().filter(k=>{const a=P[k],t=nz(JSON.stringify([a.full,a.maid,rel(k),a.b,a.d,a.bp,(a.facts||[]).map(z=>[z.t,z.v]),a.life,a.route]));return w.every(z=>t.includes(z))});$('rs').innerHTML=r.map(pc).join('')||'<p>Никого не нашлось. Попробуйте часть слова.</p>'};$('q').oninput=f;f()},
  places(){const here=n=>ids().filter(k=>P[k].route?.some(r=>r[0]===n)),mv=rts().filter(mob),all=[...mv,...rts().filter(k=>!mv.includes(k))],known=new Set(Object.values(PLACES).flat().map(p=>p[0])),other=[...new Set(ids().flatMap(k=>(P[k].route||[]).map(r=>r[0])))].filter(n=>!known.has(n));
   const sec=[...Object.entries(PLACES),...(other.length?[['Другие места',other.map(n=>[n,'Точки на карте пока нет'])]]:[])].map(([c,l])=>[c,l.filter(p=>here(p[0]).length)]).filter(x=>x[1].length);
   $('pg').innerHTML='<h2>Где жила семья</h2>'+(all.length?'<div class="ch" id="ch"><button data-c="" class="on">Вся семья</button>'+mv.map(k=>`<button data-c="${k}">${esc(P[k].n)}</button>`).join('')+'</div><div id="mp"></div><p class="mut" style="font-size:15px">Нажмите на место или стрелку, чтобы узнать, кто туда приехал. Число в кружке показывает, для скольких родных это последнее известное место на выбранный год. Жёлтые риски под ползунком отмечают переезды. Если год переезда неизвестен, стрелка стоит примерно, между соседними датами. Границы на карте современные. Пунктирный кружок значит, что место примерное.</p>':'')+
