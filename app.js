@@ -182,14 +182,18 @@ const V={
   if($('mf'))$('mf').onsubmit=e=>{e.preventDefault();DB.mail($('em').value.trim()).then(()=>say('Письмо отправлено. Откройте ссылку из него в этом же браузере.','ok'),()=>say('Письмо не отправилось. Попробуйте позже.'))}}};
 // Готовые записи из ссылки #new-…: ждут в этой вкладке, пока человек входит
 const NEW=v=>{try{if(v===undefined)return sessionStorage.getItem('new')||'';v?sessionStorage.setItem('new',v):sessionStorage.removeItem('new')}catch{return ''}};
+// Путь по дереву: от кого пришли к выбранному человеку. «Назад» возвращает по нему на шаг, а без пути к началу дерева
+let TR=[],WAS='';const HOME=()=>ME&&P[ME]?ME:start();
+function trail(){if(WAS&&WAS!==F){if(TR.at(-1)===F)TR.pop();else TR.push(WAS)}if(F===HOME())TR=[];TR=TR.filter(k=>P[k]);WAS=F;$('bk').hidden=F===HOME()}
 function route(){clearInterval(timer);$('pg').onclick=null;const h=location.hash.slice(1),[t,k,x]=h.split('-');let v='tree';if(t==='bars'||(t==='tree'&&k)){if(MODE!==t&&!G)S=innerWidth<700?(t==='bars'?.6:.78):t==='bars'?.7:1;MODE=t}
  if(t==='new'&&k)NEW(k);
  if(t==='p'&&P[k])v='p';else if(t==='new'&&!canEdit())v='login';else if(V[t]&&(ROLE||!['stories','wanted'].includes(t)))v=t;else if(ED[t]&&canEdit()&&(t!=='access'||ROLE==='owner'))v='ed';
  $('tree').hidden=v!=='tree';$('pg').hidden=v==='tree';$('load').hidden=true;
- if(v==='tree'){F=(t==='tree'||t==='bars')&&P[k]?k:P[F]?F:start();if(F)draw();else{$('tree').hidden=true;$('load').hidden=false;$('load').textContent='В дереве пока никого нет.'}}else{v==='p'?person(k):v==='ed'?ED[t](k,x):V[v](k);scrollTo(0,0)}
+ if(v==='tree'){F=(t==='tree'||t==='bars')&&P[k]?k:P[F]?F:start();if(F){trail();draw()}else{$('tree').hidden=true;$('load').hidden=false;$('load').textContent='В дереве пока никого нет.'}}else{v==='p'?person(k):v==='ed'?ED[t](k,x):V[v](k);scrollTo(0,0)}
  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===(v==='ed'?t:v))}
 const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-p],[data-go]');if(!b)return;const p=b.dataset.p||(b.classList.contains('fo')&&b.dataset.t);go(b.dataset.go||(p?'p-'+p:MODE+'-'+b.dataset.t))});
+$('bk').onclick=()=>go(MODE+'-'+(TR.at(-1)||HOME()));
 $('md').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.dataset.m===MODE)return;S=innerWidth<700?(b.dataset.m==='bars'?.6:.78):b.dataset.m==='bars'?.7:1;G=null;go(b.dataset.m+'-'+F)};
 // На телефоне портреты можно приблизить сильнее
 const ZM=innerWidth<700?2.2:1.5,ZN=innerWidth<700?.17:.25;
