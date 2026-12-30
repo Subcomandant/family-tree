@@ -77,3 +77,4 @@ svg.br{z-index:1}.lf i{margin-top:.35em}.ct .gh{flex:none}svg.br path{stroke:#ff
 .pn.gt{opacity:.5;transition:opacity .15s}.pn.gt:hover,.pn.gt:focus-visible{opacity:1}svg.ln path.gl{opacity:.4;stroke-dasharray:5 5}.key .t:before{opacity:.42;background:var(--mat)}
 #bk{position:absolute;left:240px;top:10px;z-index:5;min-height:46px;padding:0 16px;background:var(--deep);border:1px solid #35523f;border-radius:10px;color:#fff;font-weight:700}
 @media(max-width:700px){#bk{left:8px;top:6px;min-height:44px;padding:0 12px}}
+#gst{margin-top:14px;max-width:520px}#gst p{margin:0 0 10px}
