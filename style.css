@@ -78,3 +78,7 @@ svg.br{z-index:1}.lf i{margin-top:.35em}.ct .gh{flex:none}svg.br path{stroke:#ff
 #bk{position:absolute;left:240px;top:10px;z-index:5;min-height:46px;padding:0 16px;background:var(--deep);border:1px solid #35523f;border-radius:10px;color:#fff;font-weight:700}
 @media(max-width:700px){#bk{left:8px;top:6px;min-height:44px;padding:0 12px}}
 #gst{margin-top:14px;max-width:520px}#gst p{margin:0 0 10px}
+.pn{will-change:transform}.pn.fo{z-index:3}.out{pointer-events:none}.hm{display:none}
+/* На телефоне нижняя панель одной высоты у всех, чтобы доска не прыгала */
+@media(max-width:700px){#who{width:100%}.hm{display:inline;font-size:20px;line-height:1}.hm+.ht,#act .go .ht{display:none}#who b,#who .mut{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bar.one .bt{flex-wrap:nowrap}#bar button{white-space:nowrap}#act .gh{min-width:44px}}
+@media(max-width:374px){#bar.one .zm button{min-width:34px;padding:0 5px;font-size:15px}#bar.one .go,#bar.one .gh{padding:0 9px}}

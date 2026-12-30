@@ -50,9 +50,22 @@ function frame(y0,y1,Q,C,H){const T=y=>(y-y0)*Q;let bg='',h=`<div class="ru" sty
  let last=-99;for(const e of EVENTS)if(e[0]>y0&&e[0]<y1&&T(e[0])-last>=46){last=T(e[0]);h+=`<span class="e" style="top:${last}px">${e[0]}. ${e[1]}</span>`}
  h+='</div>';ERAS.forEach((e,i)=>{const a=Math.max(e[0],y0),b=Math.min(ERAS[i+1]?.[0]??9999,y1);if((b-a)*Q>(b-a<5?18:46))h+=`<div class="era" style="top:${T(a)+7}px">${e[1]}</div>`});
  return [`<div style="position:absolute;inset:0">${bg}</div>`,h]}
-function draw(){for(const b of $('md').children)b.classList.toggle('on',(b.dataset.m==='bars')===(MODE==='bars'));$('kt').hidden=MODE==='bars';$('kb').hidden=MODE!=='bars';if(MODE==='bars')return drawBars();
+// Плавный переход: запоминаем, где на экране был каждый портрет, и после перестройки ведём его оттуда на новое место
+const shot=()=>{const s=$('sc'),r=s.getBoundingClientRect(),m={},at=e=>{const q=e.getBoundingClientRect();return {e,x:q.left-r.left,y:q.top-r.top,w:q.width,h:q.height}};for(const e of $('cv').querySelectorAll('.pn:not(.out)'))m[e.dataset.t]={...at(e),o:+getComputedStyle(e).opacity};
+ return {m,ry:at($('cv').querySelector('.ru')).y-G.y0*G.Q,ln:at($('cv').querySelector('svg.ln'))}};
+function glide(a,b){const s=$('sc'),c=$('cv'),vw=s.clientWidth,vh=s.clientHeight,E={duration:480,easing:'cubic-bezier(.3,.1,.2,1)'},calm=matchMedia('(prefers-reduced-motion:reduce)').matches||!c.animate;
+ for(const e of c.querySelectorAll('.pn')){const k=e.dataset.t,o=a.m[k],n=b.m[k],i=o?.e.querySelector('.ov img'),j=e.querySelector('.ov img');
+  if(i&&j&&i.src===j.src)j.replaceWith(i);if(calm)continue;
+  if(o)e.animate([{transform:`translate(${o.x-n.x}px,${o.y-n.y}px)`,opacity:o.o},{transform:'none',opacity:n.o}],E);else e.animate([{opacity:0},{opacity:n.o}],{duration:280,delay:220,fill:'backwards'})}
+ if(calm)return;const d=a.ry-b.ry;if(Math.abs(d)>.5)for(const e of [c.firstElementChild,c.querySelector('.ru'),...c.querySelectorAll('.era')])e.animate([{transform:`translateY(${d}px)`},{transform:'none'}],E);
+ b.ln.e.animate([{opacity:0},{opacity:1}],{duration:260,delay:260,fill:'backwards'});
+ // Ушедшие портреты и прежние линии гаснут там, где стояли
+ const bye=(o,ms)=>{const e=o.e;e.classList.add('out');e.removeAttribute('data-t');e.style.left=o.x+s.scrollLeft+'px';e.style.top=o.y+s.scrollTop+'px';c.append(e);const f=e.animate([{opacity:o.o??1},{opacity:0}],{duration:ms,fill:'forwards'});f.onfinish=()=>e.remove()};
+ for(const k in a.m){const o=a.m[k];if(!b.m[k]&&o.x<vw&&o.x+o.w>0&&o.y<vh&&o.y+o.h>0)bye(o,200)}bye(a.ln,140)}
+function draw(soft){for(const b of $('md').children)b.classList.toggle('on',(b.dataset.m==='bars')===(MODE==='bars'));$('bar').classList.toggle('one',MODE!=='bars');$('kt').hidden=MODE==='bars';$('kb').hidden=MODE!=='bars';if(MODE==='bars')return drawBars();
+ const was=soft&&G?.m==='tree'&&G.U===S&&$('sc').clientWidth&&$('cv').querySelector('svg.ln')?shot():null;
  const a0=P[F];$('who').innerHTML=`<b>${esc(a0.full)}</b><div class="mut">${esc([rel(F),yrs(a0)].filter(Boolean).join(', '))}</div>`;
- const home=ME||start();$('act').innerHTML=`${F!==home?`<button class="gh" data-t="${home}">В начало</button>`:!ROLE&&!P[START]?starts().filter(k=>k!==F).map(k=>`<button class="gh" data-t="${k}">${esc(P[k].n)}</button>`).join(''):''}<button class="go" data-p="${F}">Подробнее о жизни</button>`;
+ const home=ME||start();$('act').innerHTML=`${F!==home?`<button class="gh" data-t="${home}" aria-label="В начало" title="В начало"><span class="hm" aria-hidden="true">⌂</span><span class="ht">В начало</span></button>`:!ROLE&&!P[START]?starts().filter(k=>k!==F).map(k=>`<button class="gh" data-t="${k}">${esc(P[k].n)}</button>`).join(''):''}<button class="go" data-p="${F}">Подробнее<span class="ht"> о жизни</span></button>`;
  const W=132*S,Q=8*S,x=layout(),ks=Object.keys(x),nar=innerWidth<700,C=nar?54:228,R=nar?0:200,oh=103*S,
  mn=Math.min(...ks.map(k=>x[k])),mx=Math.max(...ks.map(k=>x[k])),c0=Math.min(...ks.map(Y))-11,c1=Math.max(...ks.map(Y))+17,
   // Поля вокруг дерева, чтобы доску можно было двигать во все стороны
@@ -68,7 +81,10 @@ function draw(){for(const b of $('md').children)b.classList.toggle('on',(b.datas
  for(const k of ks)h+=`<button class="pn ${k===F?'fo':GH.has(k)?'gt':''}" data-t="${k}" style="left:${X(k)-W/2+3}px;top:${T(Y(k))-oh/2}px;width:${W-6}px">${ov(k)}<b>${esc(P[k].n)}</b><i>${yrs(P[k])}</i></button>`;
  const c=$('cv');c.style.cssText=`width:${w}px;height:${H}px;--s:${S};--fs:${S>.6?Math.max(13,16*S):16*S}px`;c.innerHTML=h;
  G={m:'tree',U:S,off,mn,y0,Q,cx:off+(mx-mn)*S/2,cy:((c0+c1)/2-y0)*Q,ch:(c1-c0)*8};
- const s=$('sc');s.scrollLeft=X(F)-C/2-s.clientWidth/2;s.scrollTop=T(Y(F))-s.clientHeight+(kids(F).length?190:130)*S;side()}
+ const s=$('sc');s.scrollLeft=X(F)-C/2-s.clientWidth/2;s.scrollTop=T(Y(F))-s.clientHeight+(kids(F).length?190:130)*S;
+ // Нажатый остаётся под пальцем. От самого края экрана подвигаем его к середине, чтобы была видна родня
+ const o=was?.m[F];if(o&&o.x+o.w>C&&o.x<vw&&o.y+o.h>0&&o.y<vh){const cl=(v,a,b)=>Math.max(a,Math.min(Math.max(a,b),v)),g=(vw-C)*.22;s.scrollLeft=X(F)-cl(o.x+o.w/2,C+g,vw-g);s.scrollTop=T(Y(F))-oh/2-cl(o.y,vh*.2,vh-(kids(F).length?240:180)*S)}
+ side();if(was)glide(was,shot())}
 let G=null,MODE='tree',ORD='age';
 // Полосы жизни. Точно известный отрезок: от s до e. Если край неизвестен, us или ue говорит, что полоса там размыта
 const NOW=new Date().getFullYear();
@@ -190,7 +206,7 @@ function route(){clearInterval(timer);$('pg').onclick=null;const h=location.hash
  if(t==='new'&&k)NEW(k);
  if(t==='p'&&P[k])v='p';else if(t==='new'&&!canEdit())v='login';else if(V[t]&&(ROLE||!['stories','wanted'].includes(t)))v=t;else if(ED[t]&&canEdit()&&(t!=='access'||ROLE==='owner'))v='ed';
  $('tree').hidden=v!=='tree';$('pg').hidden=v==='tree';$('load').hidden=true;
- if(v==='tree'){F=(t==='tree'||t==='bars')&&P[k]?k:P[F]?F:start();if(F){trail();draw()}else{$('tree').hidden=true;$('load').hidden=false;$('load').textContent='В дереве пока никого нет.'}}else{v==='p'?person(k):v==='ed'?ED[t](k,x):V[v](k);scrollTo(0,0)}
+ if(v==='tree'){F=(t==='tree'||t==='bars')&&P[k]?k:P[F]?F:start();if(F){trail();draw(true)}else{$('tree').hidden=true;$('load').hidden=false;$('load').textContent='В дереве пока никого нет.'}}else{v==='p'?person(k):v==='ed'?ED[t](k,x):V[v](k);scrollTo(0,0)}
  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===(v==='ed'?t:v))}
 const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-p],[data-go]');if(!b)return;const p=b.dataset.p||(b.classList.contains('fo')&&b.dataset.t);go(b.dataset.go||(p?'p-'+p:MODE+'-'+b.dataset.t))});
