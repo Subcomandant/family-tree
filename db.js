@@ -5,12 +5,12 @@ const DB=(()=>{let c,key='';
  addEventListener('hashchange',()=>{if(location.hash.startsWith('#family-'))location.reload()});
  const fx=(u,o={})=>{if(key&&/\/(rest|storage)\/v1\//.test(String(u.url||u))){const h=new Headers(o.headers);h.set('x-family-key',key);o={...o,headers:h}}return fetch(u,o)};
  const ok=r=>{if(r.error)throw r.error;return r.data},
- pack=p=>{const {id,live,photo,at,img,...data}=p;return {id,living:!!live,photo:photo||null,data}};
+ pack=p=>{const {id,live,photo,at,img,urls,...data}=p;return {id,living:!!live,photo:photo||null,data}};
  return {
   ready:!!(SITE.url&&SITE.key),
   async load(){c=c||supabase.createClient(SITE.url,SITE.key,{auth:{flowType:'pkce'},global:{fetch:fx}});
-   const {data:{session}}=await c.auth.getSession(),t=ok(await c.rpc('tree')),ph=t.people.filter(p=>p.photo).map(p=>p.photo);
-   if(ph.length){const u=ok(await c.storage.from('photos').createSignedUrls(ph,21600));for(const p of t.people)p.img=u.find(x=>x.path===p.photo)?.signedUrl}
+   const {data:{session}}=await c.auth.getSession(),t=ok(await c.rpc('tree')),all=p=>[p.photo,...(p.gal||[]).map(g=>g[0])].filter(Boolean),ph=[...new Set(t.people.flatMap(all))];
+   if(ph.length){const u=ok(await c.storage.from('photos').createSignedUrls(ph,21600));const m=Object.fromEntries(u.map(x=>[x.path,x.signedUrl]));for(const p of t.people){p.img=m[p.photo];p.urls=Object.fromEntries(all(p).map(x=>[x,m[x]]))}}
    let dead=false;if(key&&!t.role&&!session){dead=true;key='';try{localStorage.removeItem('family')}catch{}}
    return {...t,email:session?.user?.email||'',dead}},
   // Кнопка Google: вход по подписанному токену, секретный ключ сайту не нужен. Google получает хеш nonce, база сверяет его с исходным.
