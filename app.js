@@ -33,29 +33,73 @@ function layout(){const W=132,x={},up=(k,l,seen)=>{const ps=seen.has(k)?[]:pars(
  const dw=(k,n=0)=>n>9?W:Math.max(W*(1+sps(k).length),kids(k).reduce((s,c)=>s+dw(c,n+1),0)),
  down=(k,cx,n=0)=>{if(n>9)return;const ks=kids(k);let l=cx-ks.reduce((s,c)=>s+dw(c),0)/2;for(const c of ks){const w=dw(c),sp=sps(c),m=l+w/2;x[c]=m-sp.length*W/2;sp.forEach((s,i)=>x[s]=x[c]+W*(i+1));down(c,m,n+1);l+=w}},sp=sps(F);
  sp.forEach((s,i)=>x[s]=x[F]+W*(i+1));down(F,x[F]+(sp.length?W/2:0));sibs(F).forEach((s,i)=>x[s]=x[F]-W*(i+1));return x}
-function draw(){const a0=P[F];$('who').innerHTML=`<b>${esc(a0.full)}</b><div class="mut">${esc([rel(F),yrs(a0)].filter(Boolean).join(', '))}</div>`;
+// Общее для обоих видов: полосы эпох, линейка лет, события
+function frame(y0,y1,Q,C,H){const T=y=>(y-y0)*Q;let bg='',h=`<div class="ru" style="width:${C}px;height:${H}px">`;
+ ERAS.forEach((e,i)=>{const a=Math.max(e[0],y0),b=Math.min(ERAS[i+1]?.[0]??9999,y1);if(b>a)bg+=`<div class="band" style="top:${T(a)}px;height:${(b-a)*Q}px"></div>`});
+ const st=S<.6?20:10;for(let y=Math.ceil(y0/st)*st;y<Math.min(y1,new Date().getFullYear()+1);y+=st)h+=`<span class="d ${y%100?'':'c'}" style="top:${T(y)}px">${y}</span>`;
+ let last=-99;for(const e of EVENTS)if(e[0]>y0&&e[0]<y1&&T(e[0])-last>=46){last=T(e[0]);h+=`<span class="e" style="top:${last}px">${e[0]}. ${e[1]}</span>`}
+ h+='</div>';ERAS.forEach((e,i)=>{const a=Math.max(e[0],y0),b=Math.min(ERAS[i+1]?.[0]??9999,y1);if((b-a)*Q>(b-a<5?18:46))h+=`<div class="era" style="top:${T(a)+7}px">${e[1]}</div>`});
+ return [`<div style="position:absolute;inset:0">${bg}</div>`,h]}
+function draw(){for(const b of $('md').children)b.classList.toggle('on',(b.dataset.m==='bars')===(MODE==='bars'));$('kt').hidden=MODE==='bars';$('kb').hidden=MODE!=='bars';if(MODE==='bars')return drawBars();
+ const a0=P[F];$('who').innerHTML=`<b>${esc(a0.full)}</b><div class="mut">${esc([rel(F),yrs(a0)].filter(Boolean).join(', '))}</div>`;
  const home=ME||start();$('act').innerHTML=`${F!==home?`<button class="gh" data-t="${home}">В начало</button>`:!ROLE&&!P[START]?starts().filter(k=>k!==F).map(k=>`<button class="gh" data-t="${k}">${esc(P[k].n)}</button>`).join(''):''}<button class="go" data-p="${F}">Подробнее о жизни</button>`;
  const W=132*S,Q=8*S,x=layout(),ks=Object.keys(x),nar=innerWidth<700,C=nar?54:228,R=nar?0:200,oh=103*S,
  mn=Math.min(...ks.map(k=>x[k])),mx=Math.max(...ks.map(k=>x[k])),c0=Math.min(...ks.map(Y))-11,c1=Math.max(...ks.map(Y))+17,
   // Поля вокруг дерева, чтобы доску можно было двигать во все стороны
   vw=$('sc').clientWidth,vh=$('sc').clientHeight,M=Math.round(vw*.35),y0=c0-Math.ceil(vh*.3/Q),y1=c1+Math.ceil(vh*.3/Q),H=(y1-y0)*Q,
  w=Math.max((mx-mn)*S+W+C+R+16,vw)+2*M,off=C+(w-C-R-(mx-mn)*S)/2,X=k=>off+(x[k]-mn)*S,T=y=>(y-y0)*Q;
- let h='';ERAS.forEach((e,i)=>{const a=Math.max(e[0],y0),b=Math.min(ERAS[i+1]?.[0]??9999,y1);if(b>a)h+=`<div class="band" style="top:${T(a)}px;height:${(b-a)*Q}px"></div>`});
- h=`<div style="position:absolute;inset:0">${h}</div>`;const seen=new Set();let ln='';const inx=p=>x[p]!=null?p:0;
+ const fr=frame(y0,y1,Q,C,H);let h=fr[0];const seen=new Set();let ln='';const inx=p=>x[p]!=null?p:0;
  for(const k of ks){const f=inx(P[k].f),m=inx(P[k].m);if(!f&&!m)continue;
   const a=f||m,px=f&&m?(X(f)+X(m))/2:X(a)+W/2,py=f&&m?(T(Y(f))+T(Y(m)))/2:T(Y(a)),cy=T(Y(k))-oh/2,by=Math.min(...ks.filter(i=>inx(P[i].f)===f&&inx(P[i].m)===m).map(i=>T(Y(i))))-oh/2-11*S;
   if(f&&m){if(!seen.has(f+'+'+m)){seen.add(f+'+'+m);ln+=`<path d="M${X(f)} ${T(Y(f))}L${X(m)} ${T(Y(m))}"/>`}}else ln+=`<path d="M${X(a)} ${py}H${px}"/>`;
   ln+=`<path d="M${px} ${py}V${by}H${X(k)}V${cy}"/>`}
  for(const k of ks)for(const s of sps(k))if(k<s&&x[s]!=null&&!seen.has(k+'+'+s)&&!seen.has(s+'+'+k))ln+=`<path d="M${X(k)} ${T(Y(k))}L${X(s)} ${T(Y(s))}"/>`;
- h+=`<svg class="ln" width="${w}" height="${H}">${ln}</svg><div class="ru" style="width:${C}px;height:${H}px">`;
- const st=S<.6?20:10;for(let y=Math.ceil(y0/st)*st;y<Math.min(y1,new Date().getFullYear()+1);y+=st)h+=`<span class="d ${y%100?'':'c'}" style="top:${T(y)}px">${y}</span>`;
- let last=-99;for(const e of EVENTS)if(e[0]>y0&&e[0]<y1&&T(e[0])-last>=46){last=T(e[0]);h+=`<span class="e" style="top:${last}px">${e[0]}. ${e[1]}</span>`}
- h+='</div>';ERAS.forEach((e,i)=>{const a=Math.max(e[0],y0),b=Math.min(ERAS[i+1]?.[0]??9999,y1);if((b-a)*Q>(b-a<5?18:46))h+=`<div class="era" style="top:${T(a)+7}px">${e[1]}</div>`});
+ h+=`<svg class="ln" width="${w}" height="${H}">${ln}</svg>`+fr[1];
  for(const k of ks)h+=`<button class="pn ${k===F?'fo':''}" data-t="${k}" style="left:${X(k)-W/2+3}px;top:${T(Y(k))-oh/2}px;width:${W-6}px">${ov(k)}<b>${esc(P[k].n)}</b><i>${yrs(P[k])}</i></button>`;
  const c=$('cv');c.style.cssText=`width:${w}px;height:${H}px;--s:${S};--fs:${S>.6?Math.max(13,16*S):16*S}px`;c.innerHTML=h;
- G={off,mn,y0,Q,cx:off+(mx-mn)*S/2,cy:((c0+c1)/2-y0)*Q,ch:(c1-c0)*8};
+ G={m:'tree',U:S,off,mn,y0,Q,cx:off+(mx-mn)*S/2,cy:((c0+c1)/2-y0)*Q,ch:(c1-c0)*8};
  const s=$('sc');s.scrollLeft=X(F)-C/2-s.clientWidth/2;s.scrollTop=T(Y(F))-s.clientHeight+(kids(F).length?190:130)*S;side()}
-let G=null;
+let G=null,MODE='tree',ORD='age';
+// Полосы жизни. Точно известный отрезок: от s до e. Если край неизвестен, us или ue говорит, что полоса там размыта
+const NOW=new Date().getFullYear();
+function span(k){const a=P[k],s=Y(k);if(a.live)return {s,e:NOW,us:!a.b,ue:false,v:s,w:NOW};if(a.d)return {s:Math.min(s,a.d),e:a.d,us:!a.b,ue:false};
+ const l=Math.max(0,a.to||0,...(a.life||[]).map(e=>+e[0]||0),...(a.route||[]).flatMap(r=>(String(r[1]||'').match(/\d{4}/g)||[]).map(Number)),...kids(k).map(c=>P[c].b||0));
+ return {s,e:Math.max(l,s+1),us:!a.b,ue:true,none:!a.b&&!l}}
+const FD=14, // сколько лет занимает размытый край
+ both=(a,b)=>Math.min(a.e,b.e)-Math.max(a.s,b.s);
+// Порядок полос: сначала прямая линия, как в дереве, остальные встают рядом с ближайшей роднёй
+function order(){if(ORD==='age')return ids().sort((a,b)=>Y(a)-Y(b)||a.localeCompare(b));
+ const f=F;F=P[ME]?ME:start();const x=layout();F=f;const l=Object.keys(x).sort((a,b)=>x[a]-x[b]||Y(a)-Y(b)),rest=new Set(ids().filter(k=>!l.includes(k)));
+ for(let ch=1;ch&&rest.size;){ch=0;for(const g of [sps,sibs,pars,kids])for(const k of [...rest]){const n=g(k).find(i=>l.includes(i));if(!n)continue;l.splice(l.indexOf(n)+(g===kids?0:1),0,k);rest.delete(k);ch=1}}
+ return [...l,...rest]}
+function drawBars(){const a0=P[F],sf=span(F),ks=order(),nar=innerWidth<700,C=nar?54:228,R=nar?0:200,W=(nar?10:14)+34*S,Q=8*S,fs=Math.round(9+7*Math.min(S,1.3)),sp=Object.fromEntries(ks.map(k=>[k,span(k)])),
+  same=ks.filter(k=>k!==F&&both(sf,sp[k])>0).length;
+ $('who').innerHTML=`<b>${esc(a0.full)}</b><div class="mut">${esc([rel(F),yrs(a0)].filter(Boolean).join(', '))}. В одно время: ${same} из ${ks.length-1} родных</div>`;
+ $('act').innerHTML=`<button class="gh" id="co">Современники</button><button class="gh" id="or">${ORD==='kin'?'По годам':'По родству'}</button><button class="go" data-p="${F}">Подробнее</button>`;
+ $('co').onclick=peers;$('or').onclick=()=>{ORD=ORD==='kin'?'age':'kin';G=null;draw()};
+ const vw=$('sc').clientWidth,vh=$('sc').clientHeight,M=Math.round(vw*.2),c0=Math.min(...ks.map(k=>sp[k].s))-FD,c1=NOW+4,y0=c0-Math.ceil(vh*.2/Q),y1=c1+Math.ceil(vh*.2/Q),H=(y1-y0)*Q,
+  w=Math.max(ks.length*W+C+R,vw)+2*M,off=C+(w-C-R-ks.length*W)/2,X=k=>off+ks.indexOf(k)*W+W/2,T=y=>(y-y0)*Q,fr=frame(y0,y1,Q,C,H),bw=W-(nar?5:8),LT=nar?.2:.3;
+ let h=fr[0]+`<div class="lb" style="top:${T(sf.s)}px;height:${(sf.e-sf.s)*Q}px"></div><div class="nw" style="top:${T(NOW)}px"></div>`;
+ for(const k of ks){const p=sp[k],a=P[k],top=T(p.s-(p.us?FD/2:0)),end=T(p.ue?p.e+FD:p.e),hh=Math.max(end-top,5),yy=yrs(a),nm=esc(a.n),fit=t=>t.length*fs*.56+16<hh-(p.us?FD*Q/2:0),
+   t=S<LT?'':fit(a.n+', '+yy)?`${nm}, <i>${esc(yy)}</i>`:fit(a.n)?nm:'',out=S>=LT&&!t,on=k===F,x0=Math.max(T(sf.s)-top,0),x1=Math.max(end-T(sf.e),0),ov=both(sf,p)>0,
+   mk=[p.us?`transparent,#000 ${FD*Q}px`:'#000,#000',p.ue?`#000 calc(100% - ${FD*Q}px),transparent`:'#000,#000'],m=p.us||p.ue?`-webkit-mask-image:linear-gradient(${mk[0]}),linear-gradient(${mk[1]});-webkit-mask-composite:source-in;mask-image:linear-gradient(${mk[0]}),linear-gradient(${mk[1]});mask-composite:intersect;`:'',
+   pd=`padding-top:${p.us?FD*Q/2+4:8}px`;
+  h+=`<button class="lf ${on?'fo':''} ${a.live?'lv':''}" data-t="${k}" aria-label="${esc(a.full+', '+yy)}" style="left:${X(k)-bw/2}px;top:${top}px;width:${bw}px;height:${hh}px;font-size:${fs}px">${out?`<span class="ou">${nm}</span>`:''}<span class="la" style="${m}"><span class="l1" style="${pd}">${t}</span>${on||ov?`<span class="l2" style="${pd};${on?'':`clip-path:inset(${x0}px 0 ${x1}px 0)`}">${t}</span>`:''}</span></button>`}
+ // Рождение выбранного человека и его детей: линия к родителям
+ let ln='';for(const [c,l] of [[F,pars(F)],...kids(F).map(c=>[c,pars(c)])]){if(!l.length)continue;const xs=[c,...l].map(X),y=T(Y(c));ln+=`<path d="M${Math.min(...xs)} ${y}H${Math.max(...xs)}"/>`+l.map(i=>`<circle cx="${X(i)-bw/2}" cy="${y}" r="4"/>`).join('')}
+ h+=`<svg class="ln br" width="${w}" height="${H}">${ln}</svg>`+fr[1];
+ const c=$('cv'),s=$('sc'),old=G?.m==='bars'&&[s.scrollLeft,s.scrollTop];c.style.cssText=`width:${w}px;height:${H}px`;c.innerHTML=h;
+ G={m:'bars',U:W,off,y0,Q,cx:off+ks.length*W/2,cy:T((c0+c1)/2),ch:(c1-c0)*8};
+ if(old){s.scrollLeft=old[0];s.scrollTop=old[1]}
+ // Выбранный остаётся на месте; прокручиваем, только если его не видно
+ const l=X(F)-s.scrollLeft,tt=T(sf.s)-s.scrollTop,tb=T(sf.e)-s.scrollTop;if(!old||l<C+10||l>s.clientWidth-20)s.scrollLeft=X(F)-C/2-s.clientWidth/2;if(!old||tb<20||tt>s.clientHeight-20)s.scrollTop=Math.min(T((sf.s+sf.e)/2)-s.clientHeight/2,T(NOW)+60-s.clientHeight);side()}
+// Список тех, кто жил в одно время с выбранным: сколько лет вместе и разница в возрасте
+function peers(){const a=P[F],sf=span(F),yo=n=>`${n} ${lets(n)}`,l=ids().filter(k=>k!==F).map(k=>({k,p:span(k)})).map(o=>({...o,n:both(sf,o.p),d:a.b&&P[o.k].b?P[o.k].b-a.b:null})),yes=l.filter(o=>o.n>0).sort((a,b)=>b.n-a.n),
+  may=l.filter(o=>o.n<=0&&((o.p.ue&&o.p.e+FD+16>sf.s&&o.p.s<sf.e)||(sf.ue&&sf.e+FD+16>o.p.s&&sf.s<o.p.e))),near=yes.filter(o=>o.d!=null&&Math.abs(o.d)<=5).sort((a,b)=>Math.abs(a.d)-Math.abs(b.d)),
+  row=o=>{const apx=o.p.us||o.p.ue||sf.us||sf.ue,t=[o.n>0?(apx?'примерно ':'')+yo(o.n)+' в одно время':'',o.d==null?'':o.d===0?'одного года':(o.d>0?'моложе на ':'старше на ')+yo(Math.abs(o.d))].filter(Boolean).join(', ');return `<li><button data-t="${o.k}"><b>${esc(P[o.k].full)}</b><small>${esc([rel(o.k),yrs(P[o.k])].filter(Boolean).join(', '))}</small>${t?`<span>${t}</span>`:''}</button></li>`},
+  sec=(t,l)=>l.length?`<h3>${t}</h3><ul>${l.map(row).join('')}</ul>`:'';
+ const d=document.createElement('dialog');d.className='big co';d.innerHTML=`<div class="ct"><h2>${esc(a.n)}: современники</h2><button class="gh" data-x>Закрыть</button></div><p class="mut">Считаем только по годам жизни. Были ли они знакомы, сайт не знает.</p>${sec('Почти ровесники, разница до 5 лет',near)}${sec('Жили в одно время',yes)}${sec('Возможно, застали друг друга',may)}`;
+ document.body.append(d);d.onclick=e=>{if(e.target===d||e.target.closest('button'))d.close()};d.onclose=()=>d.remove();d.showModal()}
 // Подписи эпох держатся у правого края видимой части
 const side=()=>$('cv').style.setProperty('--sr',Math.max(0,$('cv').offsetWidth-$('sc').scrollLeft-$('sc').clientWidth)+'px');
 // Гость начинает с самых младших из видимых: у них нет показанных детей, зато больше всего предков
@@ -127,17 +171,18 @@ const V={
   if($('out'))$('out').onclick=async()=>{await DB.out();location.hash='';location.reload()};
   if($('gg')){const bad=()=>say('Войти не получилось. Обновите страницу и попробуйте ещё раз.');DB.google($('gg'),()=>{location.hash='';location.reload()},bad).catch(()=>{if($('gg'))$('gg').textContent='';bad()})}
   if($('mf'))$('mf').onsubmit=e=>{e.preventDefault();DB.mail($('em').value.trim()).then(()=>say('Письмо отправлено. Откройте ссылку из него в этом же браузере.','ok'),()=>say('Письмо не отправилось. Попробуйте позже.'))}}};
-function route(){clearInterval(timer);$('pg').onclick=null;const h=location.hash.slice(1),[t,k,x]=h.split('-');let v='tree';
+function route(){clearInterval(timer);$('pg').onclick=null;const h=location.hash.slice(1),[t,k,x]=h.split('-');let v='tree';if(t==='bars'||(t==='tree'&&k)){if(MODE!==t&&!G)S=innerWidth<700?(t==='bars'?.6:.78):t==='bars'?.7:1;MODE=t}
  if(t==='p'&&P[k])v='p';else if(V[t]&&(ROLE||!['stories','wanted'].includes(t)))v=t;else if(ED[t]&&canEdit()&&(t!=='access'||ROLE==='owner'))v='ed';
  $('tree').hidden=v!=='tree';$('pg').hidden=v==='tree';$('load').hidden=true;
- if(v==='tree'){F=t==='tree'&&P[k]?k:P[F]?F:start();if(F)draw();else{$('tree').hidden=true;$('load').hidden=false;$('load').textContent='В дереве пока никого нет.'}}else{v==='p'?person(k):v==='ed'?ED[t](k,x):V[v](k);scrollTo(0,0)}
+ if(v==='tree'){F=(t==='tree'||t==='bars')&&P[k]?k:P[F]?F:start();if(F)draw();else{$('tree').hidden=true;$('load').hidden=false;$('load').textContent='В дереве пока никого нет.'}}else{v==='p'?person(k):v==='ed'?ED[t](k,x):V[v](k);scrollTo(0,0)}
  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===(v==='ed'?t:v))}
 const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-p],[data-go]');if(!b)return;const p=b.dataset.p||(b.classList.contains('fo')&&b.dataset.t);go(b.dataset.go||(p?'p-'+p:'tree-'+b.dataset.t))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-p],[data-go]');if(!b)return;const p=b.dataset.p||(b.classList.contains('fo')&&b.dataset.t);go(b.dataset.go||(p?'p-'+p:MODE+'-'+b.dataset.t))});
+$('md').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||b.dataset.m===MODE)return;S=innerWidth<700?(b.dataset.m==='bars'?.6:.78):b.dataset.m==='bars'?.7:1;G=null;go(b.dataset.m+'-'+F)};
 // На телефоне портреты можно приблизить сильнее
 const ZM=innerWidth<700?2.2:1.5,ZN=innerWidth<700?.17:.25;
 // Масштаб вокруг точки экрана: то, что было под ней, под ней и остаётся
-const z=(v,px=$('sc').clientWidth/2,py=$('sc').clientHeight/2)=>{const s=$('sc'),a=(s.scrollLeft+px-G.off)/S,b=(s.scrollTop+py)/G.Q+G.y0;S=Math.min(ZM,Math.max(ZN,v));draw();s.scrollLeft=a*S+G.off-px;s.scrollTop=(b-G.y0)*G.Q-py;side()};
+const z=(v,px=$('sc').clientWidth/2,py=$('sc').clientHeight/2)=>{const s=$('sc'),a=(s.scrollLeft+px-G.off)/G.U,b=(s.scrollTop+py)/G.Q+G.y0;S=Math.min(ZM,Math.max(ZN,v));draw();s.scrollLeft=a*G.U+G.off-px;s.scrollTop=(b-G.y0)*G.Q-py;side()};
 // Доска: зажать мышкой и двигать. На телефоне работает обычная прокрутка пальцем
 {const s=$('sc');let g=null,moved=false;
  s.addEventListener('scroll',side,{passive:true});s.ondragstart=e=>e.preventDefault();
@@ -152,7 +197,7 @@ const z=(v,px=$('sc').clientWidth/2,py=$('sc').clientHeight/2)=>{const s=$('sc')
   end=e=>{if(!w||e.touches.length>1)return;for(const t of w.t){t.removeEventListener('touchmove',move);t.removeEventListener('touchend',end);t.removeEventListener('touchcancel',end)}w=null};
  s.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;if(e.cancelable)e.preventDefault();if(w)end({touches:[]});w={...pos(e.touches),S,t:[...new Set([...e.touches].map(t=>t.target))]};for(const t of w.t){t.addEventListener('touchmove',move,{passive:false});t.addEventListener('touchend',end);t.addEventListener('touchcancel',end)}},{passive:false});
  s.addEventListener('gesturestart',e=>e.preventDefault())}$('zi').onclick=()=>z(S*1.2);$('zo').onclick=()=>z(S/1.2);
-$('za').onclick=()=>{const s=$('sc'),x=Object.values(layout()),n=innerWidth<700;S=Math.min(1.5,Math.max(ZN,Math.min((s.clientWidth-(n?70:444))/(Math.max(...x)-Math.min(...x)+132),s.clientHeight/G.ch)));draw();const l=n?54:228,r=n?0:200;s.scrollLeft=G.cx-l-(s.clientWidth-l-r)/2;s.scrollTop=G.cy-s.clientHeight/2;side()};
+$('za').onclick=()=>{if(MODE==='bars'){const s=$('sc');S=Math.min(ZM,Math.max(ZN,s.clientHeight/G.ch));draw();s.scrollLeft=G.cx-s.clientWidth/2-(innerWidth<700?27:14);s.scrollTop=G.cy-s.clientHeight/2;return side()}const s=$('sc'),x=Object.values(layout()),n=innerWidth<700;S=Math.min(1.5,Math.max(ZN,Math.min((s.clientWidth-(n?70:444))/(Math.max(...x)-Math.min(...x)+132),s.clientHeight/G.ch)));draw();const l=n?54:228,r=n?0:200;s.scrollLeft=G.cx-l-(s.clientWidth-l-r)/2;s.scrollTop=G.cy-s.clientHeight/2;side()};
 async function reload(){const t=await DB.load();P={};for(const p of t.people){if(!/^[a-z0-9]{1,24}$/.test(p.id))continue;p.n=p.n||p.full||'Без имени';p.full=p.full||p.n;P[p.id]=p}ROLE=t.role;ME=P[t.me]?t.me:null;START=t.start;if(t.dead)DEAD=true;MAIL=t.email;STORIES=t.stories;years();
  $('nav').innerHTML=[['tree','Дерево'],['people','Люди и поиск'],['places','Места'],...(ROLE?[['stories','Предания'],['wanted','Кого ищем']]:[]),...(ROLE==='owner'?[['access','Доступ']]:[])].map(n=>`<a href="#${n[0]}" data-v="${n[0]}">${n[1]}</a>`).join('');
  $('acc').innerHTML=`<button data-go="login">${MAIL?'Аккаунт':'Войти'}</button>`}
