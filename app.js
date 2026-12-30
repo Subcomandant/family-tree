@@ -126,8 +126,10 @@ function route(){clearInterval(timer);$('pg').onclick=null;const h=location.hash
  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===(v==='ed'?t:v))}
 const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-p],[data-go]');if(!b)return;const p=b.dataset.p||(b.classList.contains('fo')&&b.dataset.t);go(b.dataset.go||(p?'p-'+p:'tree-'+b.dataset.t))});
+// На телефоне портреты можно приблизить сильнее
+const ZM=innerWidth<700?2.2:1.5,ZN=innerWidth<700?.17:.25;
 // Масштаб вокруг точки экрана: то, что было под ней, под ней и остаётся
-const z=(v,px=$('sc').clientWidth/2,py=$('sc').clientHeight/2)=>{const s=$('sc'),a=(s.scrollLeft+px-G.off)/S,b=(s.scrollTop+py)/G.Q+G.y0;S=Math.min(1.5,Math.max(.25,v));draw();s.scrollLeft=a*S+G.off-px;s.scrollTop=(b-G.y0)*G.Q-py;side()};
+const z=(v,px=$('sc').clientWidth/2,py=$('sc').clientHeight/2)=>{const s=$('sc'),a=(s.scrollLeft+px-G.off)/S,b=(s.scrollTop+py)/G.Q+G.y0;S=Math.min(ZM,Math.max(ZN,v));draw();s.scrollLeft=a*S+G.off-px;s.scrollTop=(b-G.y0)*G.Q-py;side()};
 // Доска: зажать мышкой и двигать. На телефоне работает обычная прокрутка пальцем
 {const s=$('sc');let g=null,moved=false;
  s.addEventListener('scroll',side,{passive:true});s.ondragstart=e=>e.preventDefault();
@@ -135,8 +137,14 @@ const z=(v,px=$('sc').clientWidth/2,py=$('sc').clientHeight/2)=>{const s=$('sc')
  s.onpointermove=e=>{if(!g)return;const dx=e.clientX-g[0],dy=e.clientY-g[1];if(!moved){if(Math.hypot(dx,dy)<5)return;moved=true;s.setPointerCapture(e.pointerId);s.classList.add('dr')}s.scrollLeft=g[2]-dx;s.scrollTop=g[3]-dy};
  s.onpointerup=s.onpointercancel=()=>{g=null;s.classList.remove('dr')};
  s.addEventListener('click',e=>{if(moved){moved=false;e.stopPropagation();e.preventDefault()}},true);
- s.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=s.getBoundingClientRect();z(S*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.004),e.clientX-r.left,e.clientY-r.top)},{passive:false})}$('zi').onclick=()=>z(S*1.2);$('zo').onclick=()=>z(S/1.2);
-$('za').onclick=()=>{const s=$('sc'),x=Object.values(layout()),n=innerWidth<700;S=Math.min(1.5,Math.max(.25,Math.min((s.clientWidth-(n?70:444))/(Math.max(...x)-Math.min(...x)+132),s.clientHeight/G.ch)));draw();const l=n?54:228,r=n?0:200;s.scrollLeft=G.cx-l-(s.clientWidth-l-r)/2;s.scrollTop=G.cy-s.clientHeight/2;side()};
+ s.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=s.getBoundingClientRect();z(S*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.004),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ // Два пальца: приближаем само дерево. При перерисовке портрет под пальцем исчезает, поэтому слушаем его самого, а не доску
+ let w=null,q=0;const pos=t=>{const r=s.getBoundingClientRect(),[a,b]=t;return {d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top}},
+  move=e=>{if(!w)return;if(e.cancelable)e.preventDefault();if(e.touches.length<2)return;w.n=pos(e.touches);q=q||requestAnimationFrame(()=>{q=0;if(!w?.n)return;const n=w.n;z(w.S*n.d/w.d,w.x,w.y);s.scrollLeft-=n.x-w.x;s.scrollTop-=n.y-w.y;w.x=n.x;w.y=n.y})},
+  end=e=>{if(!w||e.touches.length>1)return;for(const t of w.t){t.removeEventListener('touchmove',move);t.removeEventListener('touchend',end);t.removeEventListener('touchcancel',end)}w=null};
+ s.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;if(e.cancelable)e.preventDefault();if(w)end({touches:[]});w={...pos(e.touches),S,t:[...new Set([...e.touches].map(t=>t.target))]};for(const t of w.t){t.addEventListener('touchmove',move,{passive:false});t.addEventListener('touchend',end);t.addEventListener('touchcancel',end)}},{passive:false});
+ s.addEventListener('gesturestart',e=>e.preventDefault())}$('zi').onclick=()=>z(S*1.2);$('zo').onclick=()=>z(S/1.2);
+$('za').onclick=()=>{const s=$('sc'),x=Object.values(layout()),n=innerWidth<700;S=Math.min(1.5,Math.max(ZN,Math.min((s.clientWidth-(n?70:444))/(Math.max(...x)-Math.min(...x)+132),s.clientHeight/G.ch)));draw();const l=n?54:228,r=n?0:200;s.scrollLeft=G.cx-l-(s.clientWidth-l-r)/2;s.scrollTop=G.cy-s.clientHeight/2;side()};
 async function reload(){const t=await DB.load();P={};for(const p of t.people){if(!/^[a-z0-9]{1,24}$/.test(p.id))continue;p.n=p.n||p.full||'Без имени';p.full=p.full||p.n;P[p.id]=p}ROLE=t.role;ME=P[t.me]?t.me:null;START=t.start;if(t.dead)DEAD=true;MAIL=t.email;STORIES=t.stories;years();
  $('nav').innerHTML=[['tree','Дерево'],['people','Люди и поиск'],['places','Места'],...(ROLE?[['stories','Предания'],['wanted','Кого ищем']]:[]),...(ROLE==='owner'?[['access','Доступ']]:[])].map(n=>`<a href="#${n[0]}" data-v="${n[0]}">${n[1]}</a>`).join('');
  $('acc').innerHTML=`<button data-go="login">${MAIL?'Аккаунт':'Войти'}</button>`}
