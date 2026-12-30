@@ -34,8 +34,10 @@ function layout(){const W=132,x={},up=(k,l,seen)=>{const ps=seen.has(k)?[]:pars(
 function draw(){const a0=P[F];$('who').innerHTML=`<b>${esc(a0.full)}</b><div class="mut">${esc([rel(F),yrs(a0)].filter(Boolean).join(', '))}</div>`;
  const home=ME||start();$('act').innerHTML=`${F!==home?`<button class="gh" data-t="${home}">В начало</button>`:!ROLE?starts().filter(k=>k!==F).map(k=>`<button class="gh" data-t="${k}">${esc(P[k].n)}</button>`).join(''):''}<button class="go" data-p="${F}">Подробнее о жизни</button>`;
  const W=132*S,Q=8*S,x=layout(),ks=Object.keys(x),nar=innerWidth<700,C=nar?54:228,R=nar?0:200,oh=103*S,
- mn=Math.min(...ks.map(k=>x[k])),mx=Math.max(...ks.map(k=>x[k])),y0=Math.min(...ks.map(Y))-11,y1=Math.max(...ks.map(Y))+17,H=(y1-y0)*Q,
- w=Math.max((mx-mn)*S+W+C+R+16,$('sc').clientWidth),off=C+(w-C-R-(mx-mn)*S)/2,X=k=>off+(x[k]-mn)*S,T=y=>(y-y0)*Q;
+ mn=Math.min(...ks.map(k=>x[k])),mx=Math.max(...ks.map(k=>x[k])),c0=Math.min(...ks.map(Y))-11,c1=Math.max(...ks.map(Y))+17,
+  // Поля вокруг дерева, чтобы доску можно было двигать во все стороны
+  vw=$('sc').clientWidth,vh=$('sc').clientHeight,M=Math.round(vw*.35),y0=c0-Math.ceil(vh*.3/Q),y1=c1+Math.ceil(vh*.3/Q),H=(y1-y0)*Q,
+ w=Math.max((mx-mn)*S+W+C+R+16,vw)+2*M,off=C+(w-C-R-(mx-mn)*S)/2,X=k=>off+(x[k]-mn)*S,T=y=>(y-y0)*Q;
  let h='';ERAS.forEach((e,i)=>{const a=Math.max(e[0],y0),b=Math.min(ERAS[i+1]?.[0]??9999,y1);if(b>a)h+=`<div class="band" style="top:${T(a)}px;height:${(b-a)*Q}px"></div>`});
  h=`<div style="position:absolute;inset:0">${h}</div>`;const seen=new Set();let ln='';const inx=p=>x[p]!=null?p:0;
  for(const k of ks){const f=inx(P[k].f),m=inx(P[k].m);if(!f&&!m)continue;
@@ -44,12 +46,16 @@ function draw(){const a0=P[F];$('who').innerHTML=`<b>${esc(a0.full)}</b><div cla
   ln+=`<path d="M${px} ${py}V${by}H${X(k)}V${cy}"/>`}
  for(const k of ks)for(const s of sps(k))if(k<s&&x[s]!=null&&!seen.has(k+'+'+s)&&!seen.has(s+'+'+k))ln+=`<path d="M${X(k)} ${T(Y(k))}L${X(s)} ${T(Y(s))}"/>`;
  h+=`<svg class="ln" width="${w}" height="${H}">${ln}</svg><div class="ru" style="width:${C}px;height:${H}px">`;
- const st=S<.6?20:10;for(let y=Math.ceil(y0/st)*st;y<y1;y+=st)h+=`<span class="d ${y%100?'':'c'}" style="top:${T(y)}px">${y}</span>`;
+ const st=S<.6?20:10;for(let y=Math.ceil(y0/st)*st;y<Math.min(y1,new Date().getFullYear()+1);y+=st)h+=`<span class="d ${y%100?'':'c'}" style="top:${T(y)}px">${y}</span>`;
  let last=-99;for(const e of EVENTS)if(e[0]>y0&&e[0]<y1&&T(e[0])-last>=46){last=T(e[0]);h+=`<span class="e" style="top:${last}px">${e[0]}. ${e[1]}</span>`}
  h+='</div>';ERAS.forEach((e,i)=>{const a=Math.max(e[0],y0),b=Math.min(ERAS[i+1]?.[0]??9999,y1);if((b-a)*Q>(b-a<5?18:46))h+=`<div class="era" style="top:${T(a)+7}px">${e[1]}</div>`});
  for(const k of ks)h+=`<button class="pn ${k===F?'fo':''}" data-t="${k}" style="left:${X(k)-W/2+3}px;top:${T(Y(k))-oh/2}px;width:${W-6}px">${ov(k)}<b>${esc(P[k].n)}</b><i>${yrs(P[k])}</i></button>`;
  const c=$('cv');c.style.cssText=`width:${w}px;height:${H}px;--s:${S};--fs:${S>.6?Math.max(13,16*S):16*S}px`;c.innerHTML=h;
- const s=$('sc');s.scrollLeft=X(F)-C/2-s.clientWidth/2;s.scrollTop=T(Y(F))-s.clientHeight+(kids(F).length?190:130)*S}
+ G={off,mn,y0,Q,cx:off+(mx-mn)*S/2,cy:((c0+c1)/2-y0)*Q,ch:(c1-c0)*8};
+ const s=$('sc');s.scrollLeft=X(F)-C/2-s.clientWidth/2;s.scrollTop=T(Y(F))-s.clientHeight+(kids(F).length?190:130)*S;side()}
+let G=null;
+// Подписи эпох держатся у правого края видимой части
+const side=()=>$('cv').style.setProperty('--sr',Math.max(0,$('cv').offsetWidth-$('sc').scrollLeft-$('sc').clientWidth)+'px');
 // Гость начинает с самых младших из видимых: у них нет показанных детей, зато больше всего предков
 const starts=()=>{const size=k=>Object.keys(chain(k)).length,l=ids().filter(k=>size(k)&&!kids(k).length).sort((a,b)=>size(b)-size(a)||Y(a)-Y(b)),out=[],used=new Set();for(const k of l){const c=[k,...Object.keys(chain(k))];if(c.every(i=>!used.has(i)))out.push(k);c.forEach(i=>used.add(i))}return out.slice(0,3)},
  start=()=>P[ME]?ME:starts()[0]||ids()[0];
@@ -96,8 +102,17 @@ function route(){clearInterval(timer);$('pg').onclick=null;const h=location.hash
  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===(v==='ed'?t:v))}
 const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-t],[data-p],[data-go]');if(!b)return;const p=b.dataset.p||(b.classList.contains('fo')&&b.dataset.t);go(b.dataset.go||(p?'p-'+p:'tree-'+b.dataset.t))});
-const z=v=>{S=Math.min(1.5,Math.max(.25,v));draw()};$('zi').onclick=()=>z(S*1.2);$('zo').onclick=()=>z(S/1.2);
-$('za').onclick=()=>{const s=$('sc'),x=Object.values(layout()),n=innerWidth<700;z(Math.min((s.clientWidth-(n?70:444))/(Math.max(...x)-Math.min(...x)+132),s.clientHeight/($('cv').offsetHeight/S)))};
+// Масштаб вокруг точки экрана: то, что было под ней, под ней и остаётся
+const z=(v,px=$('sc').clientWidth/2,py=$('sc').clientHeight/2)=>{const s=$('sc'),a=(s.scrollLeft+px-G.off)/S,b=(s.scrollTop+py)/G.Q+G.y0;S=Math.min(1.5,Math.max(.25,v));draw();s.scrollLeft=a*S+G.off-px;s.scrollTop=(b-G.y0)*G.Q-py;side()};
+// Доска: зажать мышкой и двигать. На телефоне работает обычная прокрутка пальцем
+{const s=$('sc');let g=null,moved=false;
+ s.addEventListener('scroll',side,{passive:true});s.ondragstart=e=>e.preventDefault();
+ s.onpointerdown=e=>{moved=false;if(e.pointerType==='touch'||e.button>1)return;const r=s.getBoundingClientRect();if(e.clientX-r.left>s.clientWidth||e.clientY-r.top>s.clientHeight)return;if(e.button===1)e.preventDefault();g=[e.clientX,e.clientY,s.scrollLeft,s.scrollTop]};
+ s.onpointermove=e=>{if(!g)return;const dx=e.clientX-g[0],dy=e.clientY-g[1];if(!moved){if(Math.hypot(dx,dy)<5)return;moved=true;s.setPointerCapture(e.pointerId);s.classList.add('dr')}s.scrollLeft=g[2]-dx;s.scrollTop=g[3]-dy};
+ s.onpointerup=s.onpointercancel=()=>{g=null;s.classList.remove('dr')};
+ s.addEventListener('click',e=>{if(moved){moved=false;e.stopPropagation();e.preventDefault()}},true);
+ s.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=s.getBoundingClientRect();z(S*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.004),e.clientX-r.left,e.clientY-r.top)},{passive:false})}$('zi').onclick=()=>z(S*1.2);$('zo').onclick=()=>z(S/1.2);
+$('za').onclick=()=>{const s=$('sc'),x=Object.values(layout()),n=innerWidth<700;S=Math.min(1.5,Math.max(.25,Math.min((s.clientWidth-(n?70:444))/(Math.max(...x)-Math.min(...x)+132),s.clientHeight/G.ch)));draw();const l=n?54:228,r=n?0:200;s.scrollLeft=G.cx-l-(s.clientWidth-l-r)/2;s.scrollTop=G.cy-s.clientHeight/2;side()};
 async function reload(){const t=await DB.load();P={};for(const p of t.people){if(!/^[a-z0-9]{1,24}$/.test(p.id))continue;p.n=p.n||p.full||'Без имени';p.full=p.full||p.n;P[p.id]=p}ROLE=t.role;ME=P[t.me]?t.me:null;MAIL=t.email;STORIES=t.stories;years();
  $('nav').innerHTML=[['tree','Дерево'],['people','Люди и поиск'],['places','Места'],...(ROLE?[['stories','Предания'],['wanted','Кого ищем']]:[]),...(ROLE==='owner'?[['access','Доступ']]:[])].map(n=>`<a href="#${n[0]}" data-v="${n[0]}">${n[1]}</a>`).join('');
  $('acc').innerHTML=`<button data-go="login">${MAIL?'Аккаунт':'Войти'}</button>`}
