@@ -34,6 +34,7 @@ create function private.role() returns text language sql stable security definer
     where u.id=(select auth.uid()) and u.email_confirmed_at is not null), case when private.key_ok() then 'viewer' end) $$;
 create function private.photo_ok(p text) returns boolean language sql stable security definer set search_path='' as $$
   select private.role() is not null or exists(select 1 from public.people where photo=p and not living) $$;
+alter table private.family enable row level security;
 revoke all on private.family from public, anon, authenticated;
 revoke all on function private.key_ok() from public;
 revoke all on function private.role(), private.photo_ok(text) from public;
