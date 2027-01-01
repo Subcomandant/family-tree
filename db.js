@@ -15,7 +15,7 @@ const DB=(()=>{let c,key='';
    return {...t,email:session?.user?.email||'',dead}},
   // Кнопка Google: вход по подписанному токену, секретный ключ сайту не нужен. Google получает хеш nonce, база сверяет его с исходным.
   async google(el,done,fail){
-   if(!window.google?.accounts)await new Promise((y,n)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=y;s.onerror=n;document.head.append(s)});
+   if(!window.google?.accounts)await new Promise((y,n)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client?hl=ru';s.onload=y;s.onerror=n;document.head.append(s)});
    const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),nonce=hex(crypto.getRandomValues(new Uint8Array(24))),
     hash=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)));
    google.accounts.id.initialize({client_id:SITE.google,nonce:hash,callback:r=>c.auth.signInWithIdToken({provider:'google',token:r.credential,nonce}).then(x=>x.error?fail(x.error):done(),fail)});
