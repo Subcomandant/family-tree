@@ -152,9 +152,11 @@ function vita(k){const a=P[k],w=(x,y)=>a.g==='f'?y:x,fc=t=>(a.facts||[]).find(f=
  return `<dl class="vt">${l.map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}${x[2]?`<small>${esc(x[2])}</small>`:''}</dd></div>`).join('')}</dl>`}
 // Сведения с названием соцсети и ссылкой показываем кнопками под именем
 const soc=f=>/^(linkedin|instagram|artstation|facebook|youtube|telegram|tiktok|одноклассники|сайт)$/i.test(f.t||'')&&/^https?:\/\//i.test(f.url||'');
-// Все фото человека: портрет и остальные. Нажатие открывает снимок крупно
-const gal=a=>{const l=[[a.photo,a.note],...(a.gal||[])].map(([p,t],i)=>({p,t,i,u:a.urls?.[p]})).filter(x=>x.u);if(l.length<2)return '';
- return `<h3>Фото</h3><div class="ga">${l.map(x=>`<figure><button data-big="${x.i}" aria-label="Открыть фото крупно"><img src="${esc(x.u)}" alt="${esc(x.t||'Фото без подписи')}"></button><figcaption>${esc(x.t||'')}${canEdit()?x.i?`<button class="lnk" data-main="${x.i-1}">Сделать портретом</button>`:'<small>Портрет в дереве</small>':''}</figcaption></figure>`).join('')}</div>`};
+// Все фото человека: портрет, остальные и общие снимки из карточек родных, где он отмечен третьим полем. Нажатие открывает снимок крупно
+const gal=a=>{const l=[[a.photo,a.note],...(a.gal||[])].map(([p,t],i)=>({p,t,i,u:a.urls?.[p]})).filter(x=>x.u);
+ for(const o of ids())if(o!==a.id)for(const g of P[o].gal||[])if(Array.isArray(g[2])&&g[2].includes(a.id)&&P[o].urls?.[g[0]])l.push({t:g[1],i:-1,u:P[o].urls[g[0]]});
+ if(!l.some(x=>x.i))return '';
+ return `<h3>Фото</h3><div class="ga">${l.map(x=>`<figure><button data-big="${x.i}" aria-label="Открыть фото крупно"><img src="${esc(x.u)}" alt="${esc(x.t||'Фото без подписи')}"></button><figcaption>${esc(x.t||'')}${canEdit()&&x.i>=0?x.i?`<button class="lnk" data-main="${x.i-1}">Сделать портретом</button>`:'<small>Портрет в дереве</small>':''}</figcaption></figure>`).join('')}</div>`};
 async function pics(e,k){const b=e.target.closest('[data-big]'),m=e.target.closest('[data-main]'),a=P[k];
  if(b){const d=document.createElement('dialog'),i=b.querySelector('img');d.className='big';d.innerHTML=`<img src="${esc(i.src)}" alt="${esc(i.alt)}"><p>${esc(i.alt)}</p><button class="gh">Закрыть</button>`;document.body.append(d);d.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()}
  if(m){m.disabled=true;const {y,...r}=a,g=r.gal[+m.dataset.main],rest=r.gal.filter(x=>x!==g);try{await DB.save({...r,photo:g[0],note:g[1]||undefined,gal:[...(r.photo?[[r.photo,r.note||'']]:[]),...rest]});await reload();route()}catch{m.textContent='Не получилось. Обновите страницу'}}}
